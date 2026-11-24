@@ -2,13 +2,12 @@ param([string[]]$Versions)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
-$bwtRoot = 'H:\Dev\RimWorld\Mods\Better-Work-Tab'
-$cecilPath = Join-Path $bwtRoot 'Decompiled\Tools\ilspycmd\.store\ilspycmd\9.1.0.7988\ilspycmd\9.1.0.7988\tools\net8.0\any\Mono.Cecil.dll'
+$cecilPath = 'A:\Dev\Tools\ILSpy\.store\ilspycmd\9.1.0.7988\ilspycmd\9.1.0.7988\tools\net8.0\any\Mono.Cecil.dll'
 $cascadeManifest = Get-Content -Raw -LiteralPath (
     Join-Path $PSScriptRoot 'CascadeManifest.json') | ConvertFrom-Json
 $controlledVersions = @(
     @($cascadeManifest.supportVersions | ForEach-Object { [string]$_ }) +
-    [string]$cascadeManifest.sourceVersion)
+    [string]$cascadeManifest.sourceVersion + @($cascadeManifest.candidateVersions))
 if ($null -eq $Versions -or $Versions.Count -eq 0)
 {
     $Versions = @($controlledVersions)
@@ -56,6 +55,11 @@ function Get-AllTypes
 function Get-AssemblyPath
 {
     param([string]$Version)
+
+    if ($Version -eq '1.7')
+    {
+        return 'H:\Games\RimWorld1-7-4976-rev1043-Waylith\Assembly-CSharp.dll'
+    }
 
     if ($Version -eq '1.6')
     {
@@ -200,7 +204,7 @@ foreach ($version in $Versions)
         try
         {
             $targetFrameworkAttribute = $payloadModule.Assembly.CustomAttributes |
-                Where-Object AttributeType.FullName -eq 'System.Runtime.Versioning.TargetFrameworkAttribute' |
+                Where-Object { $_.AttributeType.FullName -eq 'System.Runtime.Versioning.TargetFrameworkAttribute' } |
                 Select-Object -First 1
             $usesLegacyRuntime = $version -eq '1.0'
             $expectedRuntime = if ($usesLegacyRuntime) { 'v2.0.50727' } else { 'v4.0.30319' }
@@ -214,9 +218,10 @@ foreach ($version in $Versions)
             {
                 [string]$targetFrameworkAttribute.ConstructorArguments[0].Value
             }
+            Assert-Condition ($version -ne '1.7' -or $null -ne $targetFrameworkAttribute) 'The Waylith payload must declare .NET 10.'
             if ($null -ne $targetFrameworkAttribute)
             {
-                $expectedFramework = if ($usesLegacyRuntime) { '.NETFramework,Version=v3.5' } else { '.NETFramework,Version=v4.7.2' }
+                $expectedFramework = if ($usesLegacyRuntime) { '.NETFramework,Version=v3.5' } elseif ($version -eq '1.7') { '.NETCoreApp,Version=v10.0' } else { '.NETFramework,Version=v4.7.2' }
                 Assert-Condition ($payloadFramework -eq $expectedFramework) "RimWorld $version payload targets $payloadFramework; expected $expectedFramework"
             }
         }
@@ -229,7 +234,7 @@ foreach ($version in $Versions)
             Version = $version
             Framework = $payloadFramework
             Continuation = 'verified'
-            ValidationThrottle = if (-not $hasRuntimeBodies) { 'compile surface only' } elseif ($expectsThrottle) { 'verified' } else { 'not present in vanilla' }
+            ValidationThrottle = if (-not $hasRuntimeBodies) { 'compile surface only' } elseif ($validationCalls.Count -eq 1) { 'verified' } else { 'not present in vanilla' }
             CompletionCall = if ($hasRuntimeBodies) { $completionCalls[0].Caller.FullName } else { 'runtime IL unavailable locally' }
             GameAssembly = $assemblyPath
         }

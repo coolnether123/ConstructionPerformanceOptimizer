@@ -47,7 +47,7 @@ Assert-Condition ($metadata.author -eq 'Coolnether123') 'Unexpected author in Ab
 $loadFoldersPath = Get-RequiredPath 'LoadFolders.xml'
 $allowedVersions = @(
     @($cascadeManifest.supportVersions | ForEach-Object { [string]$_ }) +
-    [string]$cascadeManifest.sourceVersion |
+    [string]$cascadeManifest.sourceVersion + @($cascadeManifest.candidateVersions) |
         Sort-Object { [version]$_ })
 $multiplayerVersions = @('1.5', '1.6')
 $supportedVersions = @($metadata.supportedVersions.li | ForEach-Object {

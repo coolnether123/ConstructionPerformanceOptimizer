@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
-    <Configurations>Debug;Release;1.6</Configurations>
+    <TargetFramework Condition="'$(Configuration)' != '1.7'">net472</TargetFramework>
+    <TargetFramework Condition="'$(Configuration)' == '1.7'">net10.0</TargetFramework>
+    <Configurations>Debug;Release;1.6;1.7</Configurations>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AssemblyName>Construction Performance Optimizer</AssemblyName>
@@ -25,16 +26,33 @@
     <DefineConstants>TRACE</DefineConstants>
   </PropertyGroup>
 
-  <ItemGroup>
+  <PropertyGroup Condition="'$(Configuration)' == '1.7'">
+    <OutputPath>..\1.7\Assemblies\</OutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DefineConstants>$(DefineConstants);RIMWORLD_17</DefineConstants>
+    <RimWorld17ManagedDir Condition="'$(RimWorld17ManagedDir)' == ''">H:\Games\RimWorld1-7-4976-rev1043-Waylith</RimWorld17ManagedDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(Configuration)' != '1.7'">
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4850" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
     <PackageReference Include="RimWorld.MultiplayerAPI" Version="0.6.0" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(Configuration)' == '1.7'">
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
+    <Reference Include="Assembly-CSharp" HintPath="$(RimWorld17ManagedDir)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityStubs" HintPath="$(RimWorld17ManagedDir)\UnityStubs.dll" Private="false" />
+    <Reference Include="Waylith.UnityCompat" HintPath="$(RimWorld17ManagedDir)\Waylith.UnityCompat.dll" Private="false" />
+    <Reference Include="Waylith" HintPath="$(RimWorld17ManagedDir)\Waylith.dll" Private="false" />
+    <Reference Include="Brutal.Core.Maths" HintPath="$(RimWorld17ManagedDir)\Brutal.Core.Maths.dll" Private="false" />
+    <Reference Include="Brutal.Core.Numerics" HintPath="$(RimWorld17ManagedDir)\Brutal.Core.Numerics.dll" Private="false" />
+  </ItemGroup>
+
   <Target
     Name="RejectHistoricalApiConfiguration"
     BeforeTargets="PrepareForBuild"
-    Condition="'$(Configuration)' != 'Debug' And '$(Configuration)' != 'Release' And '$(Configuration)' != '1.6'">
-    <Error Text="The current source branch targets RimWorld 1.6 only. Build historical APIs from their Support/&lt;version&gt; branches." />
+    Condition="'$(Configuration)' != 'Debug' And '$(Configuration)' != 'Release' And '$(Configuration)' != '1.6' And '$(Configuration)' != '1.7'">
+    <Error Text="The current source branch targets RimWorld 1.6 and 1.7. Build historical APIs from their Support/&lt;version&gt; branches." />
   </Target>
 </Project>

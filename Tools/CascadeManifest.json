@@ -5,6 +5,7 @@
   "allowRealExecution": true,
   "sourceBranch": "main",
   "sourceVersion": "1.6",
+  "candidateVersions": ["1.7"],
   "supportVersions": [
     "1.5",
     "1.4",

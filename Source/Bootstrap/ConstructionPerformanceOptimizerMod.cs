@@ -1,5 +1,7 @@
 using HarmonyLib;
+#if !RIMWORLD_17
 using Multiplayer.API;
+#endif
 using Verse;
 
 namespace ConstructionPerformanceOptimizer.Bootstrap
@@ -21,6 +23,7 @@ namespace ConstructionPerformanceOptimizer.Bootstrap
             }
 
             initialized = true;
+#if !RIMWORLD_17
             if (MP.enabled)
             {
                 Log.Message(
@@ -29,6 +32,7 @@ namespace ConstructionPerformanceOptimizer.Bootstrap
                     "deterministic map-tick context.");
             }
 
+#endif
             // Install each feature deliberately so a changed game method cannot leave a
             // safety-dependent optimization partially active.
             PatchInstallationReport report = PatchInstaller.Install(new Harmony(PackageId));

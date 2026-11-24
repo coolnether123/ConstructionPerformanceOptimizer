@@ -5,6 +5,8 @@ The project follows Semantic Versioning.
 
 ## Unreleased
 
+- Added a single-player candidate for RimWorld 1.7.4976 rev1043 (Waylith). The candidate includes zero-cost terrain continuation and the paired validation cadence and completion guard. Multiplayer on 1.7 is untested.
+
 ### Changed
 
 - Centralized branch and supported-version ownership in

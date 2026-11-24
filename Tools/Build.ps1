@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('1.6')]
+    [ValidateSet('1.6', '1.7')]
     [string]$Version = '1.6'
 )
 

@@ -38,11 +38,22 @@ each case. A handoff case with a sole ineligible candidate requires zero hits.
 | Mech auto-recharge and work mode | With Biotech enabled, place as a constructoid just below and at the vanilla auto-recharge threshold. Repeat above the threshold in a non-Work mode. |
 | Labor | Start labor on a pawn in the placement job with Biotech enabled. |
 | Urgent baby feeding | Have the builder eligible to feed a reachable baby with urgent autofeeding and a valid food source. Repeat without a valid source. |
+| Baby outdoors in winter | Leave a baby outdoors in unsafe temperatures with the builder set as an Urgent caregiver. While the caregiver walks to place a tilled-soil frame, make the vanilla safety job available. Confirm the safety job takes precedence and CPO records zero hits. |
+| Mech switched to Recharge | Switch a Constructoid's control group from Work to Recharge mid-walk on a tilled-soil placement job. Confirm vanilla interrupts placement and CPO records zero hits. |
 | Chemical dependency | Use a due dependency with a reachable dose. Repeat with no available dose. |
 | Hemogen | Use a pawn with an actionable hemogen need and a reachable source. Repeat with no available source. |
 | Home fire | Test a reachable home-area fire for a pawn assigned to firefighting. Repeat with a fire that pawn cannot fight. |
 | Tending | Give a doctor a reachable patient eligible for emergency care. Repeat with only an animal needing minor tending elsewhere on the map. |
 | Emergency doctor or firefighter | Have the emergency work pass offer rescue or firefighting and record the selected job. |
+
+An eligible handoff can defer these vanilla checks by one finish job:
+
+- Seeking the allowed area and dropping unused inventory.
+- Picking up a dropped weapon, optimizing apparel, styling and dyeing hair,
+  stocking or unloading inventory, and packing food.
+- Taking drugs under the drug policy, age reversal, moving drugs into
+  inventory, neural supercharge, deathrest, meditating in bed, learning,
+  meditating, and reloading.
 
 For validation, start the same finish job in both arms with the same random
 state. Compare a zero-cost terrain frame and a material-backed frame. Block,

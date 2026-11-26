@@ -135,7 +135,12 @@ namespace ConstructionPerformanceOptimizer.Continuation
 #if !RW_1_0
             next.workGiverDef = finishFrames;
 #endif
-            pawn.jobs.StartJob(next, JobCondition.Succeeded, cancelBusyStances: false, tag: finishFrames.tagToGive);
+            pawn.jobs.StartJob(next, JobCondition.Succeeded, jobGiver: placement.jobGiver,
+                cancelBusyStances: false, thinkTree: placement.jobGiverThinkTree, tag: finishFrames.tagToGive
+#if !RW_1_0
+                , canReturnCurJobToPool: true
+#endif
+            );
             if (pawn.CurJob == next)
             {
                 hits++;

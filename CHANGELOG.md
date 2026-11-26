@@ -5,9 +5,10 @@ The project follows Semantic Versioning.
 
 ## 1.1.0 candidate
 
-- Added a guarded frame lookup for RimWorld 1.6 and 1.7 after zero-cost terrain placement. RimWorld still applies queued orders, needs and work-giver settings through its normal job search.
-- Restored vanilla frame validation on toil entry and on each check during work. An invalid frame can no longer accrue work, experience or additional botch rolls because of CPO.
-- Rebuilt all eight payloads, including a single-player candidate for RimWorld 1.7. Multiplayer on 1.7 is untested.
+- Added guarded continuation after zero-cost terrain placement. Queued and forced orders, disabled work givers, unsafe frames, urgent needs, schedule changes and emergencies defer to RimWorld's job selection.
+- Use vanilla checks throughout frame work, including ticks that can award experience, complete a frame or roll a botch.
+- Added development-mode logging for continuation attempts and hits.
+- Rebuilt all eight optimized payloads from shared source, including a single-player candidate for RimWorld 1.7. Multiplayer on 1.7 is untested.
 
 ### Changed
 

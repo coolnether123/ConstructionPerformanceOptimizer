@@ -1,10 +1,9 @@
 # Construction Performance Optimizer
 
-This 1.1.0 candidate can skip the region search after placing a zero-cost
-terrain frame on RimWorld 1.6 and 1.7. It takes the shortcut only when
-vanilla reaches the finish-frame work giver and the just-placed frame is
-the sole candidate in the first region. RimWorld handles job selection,
-finish validation and botch rolls.
+After placing a zero-cost terrain frame, this mod checks the pawn's queue,
+work settings, needs, schedule, emergencies and whether the frame can be
+worked safely. In those conditions, a pawn may continue to the next nearby frame instead of re-running the full ThinkTree.
+Frame validation, work progress and botches follow RimWorld's normal rules.
 
 RimWorld 1.7 is a single-player candidate. The 1.5 and 1.6 builds retain their
 optional Multiplayer API files. This candidate has no settings or save data.
@@ -18,9 +17,8 @@ RimWorld's `Mods` folder. RimWorld selects the matching build automatically.
 
 Run a focused build with `Tools/Build.ps1 -Version 1.6`. Run
 `Tools/Build-AllVersions.ps1` to build and audit all eight versioned
-assemblies. The audit checks the patch entry points on 1.6 and 1.7 and the
-logging-only startup on 1.0 through 1.5. The historical `Support/*`
-branches retain their earlier implementations.
+assemblies. The audit checks that each optimized build patches only the
+placement toil sequence. All eight payloads build from the same source.
 
 After the matrix passes, run `Tools/Release.ps1 -OutputRoot <new-directory>`
 to validate the versioned payloads and stage the local ZIP, checksums and
@@ -28,3 +26,7 @@ changelog. Both scripts run under Windows PowerShell.
 
 The prior optimizer's benchmark protocols and results are under `Benchmarks`.
 See `Docs/Architecture.md` for the construction behavior in this candidate.
+
+In development mode, use **Construction Performance Optimizer → Log
+continuation counts** in the debug actions menu to write attempts and hits to
+the game log. RimWorld 1.0 logs the counts every 256 attempts in development mode.

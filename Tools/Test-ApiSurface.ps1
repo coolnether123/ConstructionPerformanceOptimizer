@@ -41,9 +41,48 @@ foreach ($version in $Versions)
             throw "RimWorld $version payload must target $expectedFramework and CLR $expectedRuntime."
         }
 
-        # The corrected payload may log that it loaded. Any other code path could
-        # reintroduce construction changes, even without a Harmony reference.
-        $type = @($module.Types | Where-Object Name -ne '<Module>')
+        $types = @($module.Types | Where-Object Name -ne '<Module>')
+        if ($version -in @('1.6', '1.7'))
+        {
+            $expectedTypes = @(
+                'ConstructionPerformanceOptimizer.Bootstrap.ConstructionPerformanceOptimizerStartup',
+                'ConstructionPerformanceOptimizer.Continuation.FirstFrameSearch',
+                'ConstructionPerformanceOptimizer.Continuation.FrameContinuation')
+            if (@(Compare-Object $expectedTypes $types.FullName).Count -ne 0 -or
+                $module.AssemblyReferences.Name -notcontains '0Harmony' -or
+                $module.GetType('<Module>').Methods.Count -ne 0)
+            {
+                throw "RimWorld $version payload must contain only the gated continuation and its startup."
+            }
+
+            $startup = $module.GetType($expectedTypes[0])
+            $patcher = $module.GetType($expectedTypes[2])
+            $install = $patcher.Methods | Where-Object Name -eq 'Install'
+            $startupCalls = @($startup.Methods.Body.Instructions | Where-Object { $_.OpCode.Code -in 'Call','Ldftn' })
+            $patchCalls = @($install.Body.Instructions | Where-Object { $_.Operand.Name -eq 'Patch' })
+            $patchedMethods = @($install.Body.Instructions | Where-Object {
+                $_.OpCode.Code -eq 'Ldstr' -and $_.Operand -in 'EndCurrentJob','ClosestThingReachable'
+            })
+            $forbidden = @($module.GetTypeReferences() | Where-Object {
+                $_.FullName -in 'RimWorld.JobDriver_ConstructFinishFrame','RimWorld.JobDriver_PlaceNoCostFrame'
+            })
+            $toilReferences = @($module.GetMemberReferences() | Where-Object {
+                $_.Name -in 'StartJob','FailConstruction','CompleteConstruction','CanConstruct'
+            })
+            if ($startup.Methods.Count -ne 1 -or $startup.Methods[0].Name -ne '.cctor' -or
+                $startup.CustomAttributes.AttributeType.FullName -notcontains 'Verse.StaticConstructorOnStartup' -or
+                ($startupCalls.Operand.Name -join ',') -ne 'Install,ExecuteWhenFinished' -or
+                $patchCalls.Count -ne 2 -or $patchedMethods.Count -ne 2 -or
+                $forbidden.Count -ne 0 -or $toilReferences.Count -ne 0)
+            {
+                throw "RimWorld $version payload must only patch vanilla placement handoff and frame search."
+            }
+            Write-Output "RimWorld $version startup and gated patch audit passed ($expectedFramework)."
+            continue
+        }
+
+        # Older runtimes keep the audited logging-only payload.
+        $type = $types
         if ($type.Count -ne 1 -or
             $type[0].FullName -ne 'ConstructionPerformanceOptimizer.Bootstrap.ConstructionPerformanceOptimizerStartup' -or
             @($type[0].CustomAttributes | Where-Object {

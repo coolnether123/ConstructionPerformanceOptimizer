@@ -14,7 +14,7 @@
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description><![CDATA[This version leaves construction job selection and validation to RimWorld. It disables the earlier shortcuts so queued orders, work priorities, blocked frames and construction botches follow the game's normal rules.
+  <description><![CDATA[On RimWorld 1.6 and 1.7, this mod can skip the region search after placing a zero-cost terrain frame when vanilla would pick that same frame. Job selection, construction validation and botches follow RimWorld's normal rules.
 
 Includes builds for RimWorld 1.0 through 1.7. RimWorld 1.7 is a single-player candidate.
 

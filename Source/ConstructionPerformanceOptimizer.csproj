@@ -45,8 +45,25 @@
     <RimWorld17ManagedDir Condition="'$(RimWorld17ManagedDir)' == ''">H:\Games\RimWorld1-7-4976-rev1043-Waylith</RimWorld17ManagedDir>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(RimWorldVersion)' == '1.6' Or '$(RimWorldVersion)' == '1.7'">
+    <DefineConstants>$(DefineConstants);GATED_CONTINUATION</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(RimWorldVersion)' == '1.6' Or '$(RimWorldVersion)' == '1.7'">
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(RimWorldVersion)' != '1.6' And '$(RimWorldVersion)' != '1.7'">
+    <Compile Remove="Continuation\**\*.cs" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(RimWorldVersion)' == '1.7'">
     <Reference Include="Assembly-CSharp" HintPath="$(RimWorld17ManagedDir)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityStubs" HintPath="$(RimWorld17ManagedDir)\UnityStubs.dll" Private="false" />
+    <Reference Include="Waylith.UnityCompat" HintPath="$(RimWorld17ManagedDir)\Waylith.UnityCompat.dll" Private="false" />
+    <Reference Include="Waylith" HintPath="$(RimWorld17ManagedDir)\Waylith.dll" Private="false" />
+    <Reference Include="Brutal.Core.Maths" HintPath="$(RimWorld17ManagedDir)\Brutal.Core.Maths.dll" Private="false" />
+    <Reference Include="Brutal.Core.Numerics" HintPath="$(RimWorld17ManagedDir)\Brutal.Core.Numerics.dll" Private="false" />
   </ItemGroup>
 
   <Target Name="RejectUnsupportedRimWorldVersion" BeforeTargets="PrepareForBuild"

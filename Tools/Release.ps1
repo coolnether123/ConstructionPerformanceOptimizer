@@ -20,6 +20,7 @@ $packageRoot = Join-Path $OutputRoot $packageName
 $archiveName = 'ConstructionPerformanceOptimizer-1.1.0-r2.zip'
 $archivePath = Join-Path $OutputRoot $archiveName
 $files = @('About/About.xml', 'About/Preview.png', 'About/PublishedFileId.txt', 'LICENSE', 'LoadFolders.xml')
+$textFiles = @('About/About.xml', 'About/PublishedFileId.txt', 'LICENSE', 'LoadFolders.xml')
 foreach ($version in $versions)
 {
     $files += "$version/Assemblies/Construction Performance Optimizer.dll"
@@ -34,7 +35,17 @@ $checksums = foreach ($file in $files)
 {
     $destination = Join-Path $packageRoot $file
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
-    Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $destination
+    $sourcePath = Join-Path $projectRoot $file
+    if ($file -in $textFiles)
+    {
+        # Git can check out text with CRLF. Use the same bytes in every archive.
+        $contents = [IO.File]::ReadAllText($sourcePath).Replace("`r`n", "`n")
+        [IO.File]::WriteAllText($destination, $contents)
+    }
+    else
+    {
+        Copy-Item -LiteralPath $sourcePath -Destination $destination
+    }
     "$((Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash)  $file"
 }
 & (Join-Path $PSScriptRoot 'Validate-Package.ps1') -PackageRoot $packageRoot -Distribution

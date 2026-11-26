@@ -41,77 +41,44 @@ foreach ($version in $Versions)
             throw "RimWorld $version payload must target $expectedFramework and CLR $expectedRuntime."
         }
 
-        $types = @($module.Types | Where-Object Name -ne '<Module>')
-        if ($version -in @('1.6', '1.7'))
+        $startup = $module.GetType('ConstructionPerformanceOptimizer.Bootstrap.ConstructionPerformanceOptimizerStartup')
+        $patcher = $module.GetType('ConstructionPerformanceOptimizer.Continuation.FrameContinuation')
+        $install = $patcher.Methods | Where-Object Name -eq 'Install'
+        $startupCalls = @($startup.Methods.Body.Instructions | Where-Object { $_.OpCode.Code -in 'Call','Ldftn' })
+        $patchCalls = @($patcher.Methods.Body.Instructions | Where-Object { $_.Operand.Name -eq 'Patch' })
+        $patchedTarget = @($install.Body.Instructions | Where-Object {
+            $_.OpCode.Code -eq 'Ldstr' -and $_.Operand -eq 'MakeNewToils'
+        })
+        $forbidden = @($module.GetMemberReferences() | Where-Object {
+            $_.Name -in 'EndCurrentJob','ClosestThingReachable','FailConstruction','CompleteConstruction',
+                'CanConstruct','GetPatchInfo'
+        })
+        $debuggable = $module.Assembly.CustomAttributes |
+            Where-Object { $_.AttributeType.FullName -eq 'System.Diagnostics.DebuggableAttribute' }
+        $description = $module.Assembly.CustomAttributes |
+            Where-Object { $_.AttributeType.FullName -eq 'System.Reflection.AssemblyDescriptionAttribute' }
+        if ($startup.Methods.Count -ne 1 -or $startup.Methods[0].Name -ne '.cctor' -or
+            $startup.CustomAttributes.AttributeType.FullName -notcontains 'Verse.StaticConstructorOnStartup' -or
+            ($startupCalls.Operand.Name -join ',') -ne 'Install,ExecuteWhenFinished' -or
+            $patchCalls.Count -ne 1 -or $patchedTarget.Count -ne 1 -or $forbidden.Count -ne 0 -or
+            @($install.Body.Instructions | Where-Object { $_.Operand.FullName -eq 'RimWorld.JobDriver_PlaceNoCostFrame' }).Count -ne 1 -or
+            $module.GetTypeReferences().FullName -contains 'RimWorld.JobDriver_ConstructFinishFrame' -or
+            $module.AssemblyReferences.Name -notcontains '0Harmony' -or
+            $module.GetType('<Module>').Methods.Count -ne 0)
         {
-            $expectedTypes = @(
-                'ConstructionPerformanceOptimizer.Bootstrap.ConstructionPerformanceOptimizerStartup',
-                'ConstructionPerformanceOptimizer.Continuation.FirstFrameSearch',
-                'ConstructionPerformanceOptimizer.Continuation.FrameContinuation')
-            if (@(Compare-Object $expectedTypes $types.FullName).Count -ne 0 -or
-                $module.AssemblyReferences.Name -notcontains '0Harmony' -or
-                $module.GetType('<Module>').Methods.Count -ne 0)
-            {
-                throw "RimWorld $version payload must contain only the gated continuation and its startup."
-            }
-
-            $startup = $module.GetType($expectedTypes[0])
-            $patcher = $module.GetType($expectedTypes[2])
-            $install = $patcher.Methods | Where-Object Name -eq 'Install'
-            $startupCalls = @($startup.Methods.Body.Instructions | Where-Object { $_.OpCode.Code -in 'Call','Ldftn' })
-            $patchCalls = @($install.Body.Instructions | Where-Object { $_.Operand.Name -eq 'Patch' })
-            $patchedMethods = @($install.Body.Instructions | Where-Object {
-                $_.OpCode.Code -eq 'Ldstr' -and $_.Operand -in 'EndCurrentJob','ClosestThingReachable'
-            })
-            $forbidden = @($module.GetTypeReferences() | Where-Object {
-                $_.FullName -in 'RimWorld.JobDriver_ConstructFinishFrame','RimWorld.JobDriver_PlaceNoCostFrame'
-            })
-            $toilReferences = @($module.GetMemberReferences() | Where-Object {
-                $_.Name -in 'StartJob','FailConstruction','CompleteConstruction','CanConstruct'
-            })
-            if ($startup.Methods.Count -ne 1 -or $startup.Methods[0].Name -ne '.cctor' -or
-                $startup.CustomAttributes.AttributeType.FullName -notcontains 'Verse.StaticConstructorOnStartup' -or
-                ($startupCalls.Operand.Name -join ',') -ne 'Install,ExecuteWhenFinished' -or
-                $patchCalls.Count -ne 2 -or $patchedMethods.Count -ne 2 -or
-                $forbidden.Count -ne 0 -or $toilReferences.Count -ne 0)
-            {
-                throw "RimWorld $version payload must only patch vanilla placement handoff and frame search."
-            }
-            Write-Output "RimWorld $version startup and gated patch audit passed ($expectedFramework)."
-            continue
+            throw "RimWorld $version payload must only patch the placement toil sequence."
         }
 
-        # Older runtimes keep the audited logging-only payload.
-        $type = $types
-        if ($type.Count -ne 1 -or
-            $type[0].FullName -ne 'ConstructionPerformanceOptimizer.Bootstrap.ConstructionPerformanceOptimizerStartup' -or
-            @($type[0].CustomAttributes | Where-Object {
-                $_.AttributeType.FullName -eq 'Verse.StaticConstructorOnStartup'
-            }).Count -ne 1 -or
-            $type[0].HasNestedTypes -or $type[0].HasFields -or $type[0].Methods.Count -ne 1 -or
-            $module.GetType('<Module>').Methods.Count -ne 0 -or
-            $module.AssemblyReferences.Name -contains '0Harmony')
+        if (($debuggable -and ([int]$debuggable.ConstructorArguments[0].Value -band 0x100)) -or
+            $description.ConstructorArguments[0].Value -notlike 'Guarded frame continuation with vanilla construction validation*')
         {
-            throw "RimWorld $version payload must contain only the vanilla-mode startup logger."
+            throw "RimWorld $version payload must be optimized and describe guarded continuation."
         }
 
-        $startup = $type[0].Methods[0]
-        $instructions = @($startup.Body.Instructions | Where-Object { $_.OpCode.Code -ne 'Nop' })
-        $opcodes = $instructions.OpCode.Code -join ','
-        $logsOnly = ($opcodes -eq 'Ldstr,Call,Ret' -and
-                $instructions[1].Operand.FullName -eq 'System.Void Verse.Log::Message(System.String)') -or
-            ($opcodes -eq 'Ldstr,Ldc_I4_0,Call,Ret' -and
-                $instructions[2].Operand.FullName -eq 'System.Void Verse.Log::Message(System.String,System.Boolean)')
-        if ($startup.Name -ne '.cctor' -or $startup.Body.HasExceptionHandlers -or
-            !$logsOnly)
-        {
-            throw "RimWorld $version startup must only write a log message."
-        }
+        Write-Output "RimWorld $version optimized placement patch audit passed ($expectedFramework)."
     }
     finally
     {
         $module.Dispose()
     }
-
-    Write-Output "RimWorld $version startup audit passed ($expectedFramework, logging only)."
 }

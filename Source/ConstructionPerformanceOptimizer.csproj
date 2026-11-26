@@ -11,12 +11,13 @@
     <Version>1.1.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Authors>Coolnether123</Authors>
-    <Description>Compatibility build that uses vanilla RimWorld construction.</Description>
+    <Description>Guarded frame continuation with vanilla construction validation for RimWorld.</Description>
     <Copyright>Copyright © 2026 Coolnether123</Copyright>
     <Deterministic>true</Deterministic>
     <DisableImplicitConfigurationDefines>true</DisableImplicitConfigurationDefines>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType Condition="'$(Configuration)' != 'Debug'">None</DebugType>
+    <Optimize Condition="'$(Configuration)' != 'Debug'">true</Optimize>
     <OutputPath>..\$(RimWorldVersion)\Assemblies\</OutputPath>
   </PropertyGroup>
 
@@ -34,6 +35,9 @@
   <ItemGroup Condition="'$(RimWorldVersion)' == '1.0'">
     <PackageDownload Include="Krafs.Rimworld.Ref" Version="[$(RimWorldRefVersion)]" />
     <Reference Include="Assembly-CSharp" HintPath="$(NuGetPackageRoot)\krafs.rimworld.ref\$(RimWorldRefVersion)\ref\net472\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(NuGetPackageRoot)\krafs.rimworld.ref\$(RimWorldRefVersion)\ref\net472\UnityEngine.dll" Private="false" />
+    <PackageDownload Include="Lib.Harmony" Version="[2.3.6]" />
+    <Reference Include="0Harmony" HintPath="$(NuGetPackageRoot)\lib.harmony\2.3.6\lib\net35\0Harmony.dll" Private="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(RimWorldVersion)' != '1.0' And '$(RimWorldRefVersion)' != ''">
@@ -45,16 +49,18 @@
     <RimWorld17ManagedDir Condition="'$(RimWorld17ManagedDir)' == ''">H:\Games\RimWorld1-7-4976-rev1043-Waylith</RimWorld17ManagedDir>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(RimWorldVersion)' == '1.6' Or '$(RimWorldVersion)' == '1.7'">
-    <DefineConstants>$(DefineConstants);GATED_CONTINUATION</DefineConstants>
+  <PropertyGroup Condition="'$(RimWorldVersion)' == '1.0'">
+    <DefineConstants>$(DefineConstants);RW_1_0</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RimWorldVersion)' &lt; '1.4'">
+    <DefineConstants>$(DefineConstants);RW_UNPOOLED_TOIL</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RimWorldVersion)' &gt;= '1.5'">
+    <DefineConstants>$(DefineConstants);RW_LUDEON_TK</DefineConstants>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(RimWorldVersion)' == '1.6' Or '$(RimWorldVersion)' == '1.7'">
+  <ItemGroup Condition="'$(RimWorldVersion)' != '1.0'">
     <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(RimWorldVersion)' != '1.6' And '$(RimWorldVersion)' != '1.7'">
-    <Compile Remove="Continuation\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(RimWorldVersion)' == '1.7'">

@@ -74,19 +74,17 @@ namespace ConstructionPerformanceOptimizer.Continuation
             }
 
             Pawn pawn = __instance.pawn;
-            int startHour = GenLocalDate.HourOfDay(pawn);
-            TimeAssignmentDef startAssignment = pawn.timetable?.GetAssignment(startHour);
 #if RW_UNPOOLED_TOIL
             Toil continuation = new Toil();
 #else
             Toil continuation = ToilMaker.MakeToil(nameof(FrameContinuation));
 #endif
-            continuation.initAction = () => TryContinue(pawn, startHour, startAssignment);
+            continuation.initAction = () => TryContinue(pawn);
             continuation.defaultCompleteMode = ToilCompleteMode.Instant;
             yield return continuation;
         }
 
-        internal static void TryContinue(Pawn pawn, int startHour, TimeAssignmentDef startAssignment)
+        internal static void TryContinue(Pawn pawn)
         {
 #if RW_1_0
             if (attempts > 0 && (attempts & 255) == 0 && Prefs.DevMode)
@@ -101,7 +99,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 pawn.Drafted || pawn.InMentalState || pawn.mindState.duty != null || pawn.GetLord() != null ||
                 !(placement.targetA.Thing is Frame placed) || !placed.Spawned ||
                 !(placed.def.entityDefToBuild is TerrainDef) || placed.Map != pawn.Map ||
-                NeedsInterrupt(pawn) || !ScheduleAllowsWork(pawn, startHour, startAssignment))
+                NeedsInterrupt(pawn) || !ScheduleAllowsWork(pawn, placement))
             {
                 return;
             }
@@ -152,7 +150,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 (needs.joy != null && needs.joy.CurLevel < 0.35f);
         }
 
-        private static bool ScheduleAllowsWork(Pawn pawn, int startHour, TimeAssignmentDef startAssignment)
+        private static bool ScheduleAllowsWork(Pawn pawn, Job placement)
         {
             var timetable = pawn.timetable;
             if (timetable == null)
@@ -160,10 +158,17 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 return true;
             }
 
-            int hour = GenLocalDate.HourOfDay(pawn);
+            // The job's start tick is serialized. Toils can be rebuilt mid-job on load or join.
+            int dayTick = GenLocalDate.DayTick(pawn);
+            int elapsed = Find.TickManager.TicksGame - placement.startTick;
+            if (placement.startTick < 0 || elapsed < 0 || elapsed > dayTick % GenDate.TicksPerHour)
+            {
+                return false;
+            }
+
+            int hour = dayTick / GenDate.TicksPerHour;
             TimeAssignmentDef current = timetable.GetAssignment(hour);
             return (current == TimeAssignmentDefOf.Anything || current == TimeAssignmentDefOf.Work) &&
-                current == startAssignment && current == timetable.GetAssignment(startHour) &&
                 current == timetable.GetAssignment((hour + 23) % 24) &&
                 current == timetable.GetAssignment((hour + 1) % 24);
         }

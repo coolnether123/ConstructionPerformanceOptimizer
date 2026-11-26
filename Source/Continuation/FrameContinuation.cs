@@ -242,12 +242,17 @@ namespace ConstructionPerformanceOptimizer.Continuation
             return true;
         }
 
-        private static Job FinishJob(Pawn pawn, WorkGiver_Scanner scanner, Frame frame)
+        private static Job FinishJob(Pawn pawn, WorkGiver_Scanner scanner, Frame frame, bool checkReach = false)
         {
-            var area = pawn.playerSettings?.EffectiveAreaRestrictionInPawnCurrentMap;
-            if (frame.IsForbidden(pawn) || (area != null && !area[frame.Position]) ||
+            if (frame.IsForbidden(pawn) || !frame.Position.InAllowedArea(pawn) ||
                 frame.IsBurning() || frame.Position.GetDangerFor(pawn, frame.Map) != Danger.None ||
-                !pawn.CanReserve(frame) || !scanner.HasJobOnThing(pawn, frame, forced: false))
+#if RW_1_0
+                frame.MaterialsNeeded().Count != 0 ||
+#else
+                !frame.IsCompleted() ||
+#endif
+                !pawn.CanReserve(frame) || (checkReach && !pawn.CanReach(frame, scanner.PathEndMode, Danger.None)) ||
+                !scanner.HasJobOnThing(pawn, frame, forced: false))
             {
                 return null;
             }
@@ -276,9 +281,9 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 for (int j = 0; j < things.Count; j++)
                 {
                     if (things[j] is Frame frame && frame != placed && frame.Position == cell &&
-                        pawn.CanReach(frame, scanner.PathEndMode, Danger.None))
+                        frame.Faction == pawn.Faction && IsZeroCostTerrain(frame))
                     {
-                        Job job = FinishJob(pawn, scanner, frame);
+                        Job job = FinishJob(pawn, scanner, frame, checkReach: true);
                         if (job != null)
                         {
                             return job;
@@ -287,6 +292,19 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 }
             }
             return null;
+        }
+
+        private static bool IsZeroCostTerrain(Frame frame)
+        {
+            if (!(frame.def.entityDefToBuild is TerrainDef terrain))
+            {
+                return false;
+            }
+#if RW_1_0
+            return terrain.CostListAdjusted(null).Count == 0;
+#else
+            return frame.TotalMaterialCost().Count == 0;
+#endif
         }
 
         private static void ReturnUnusedJob(Job job)

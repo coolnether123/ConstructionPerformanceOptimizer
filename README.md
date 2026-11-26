@@ -2,7 +2,7 @@
 
 After placing a zero-cost terrain frame, this mod checks the pawn's queue,
 work settings, needs, schedule, emergencies and whether the frame can be
-worked safely. In those conditions, a pawn may continue to the next nearby frame instead of re-running the full ThinkTree.
+worked safely. In those conditions, a pawn may finish the just-placed frame or another zero-cost terrain frame within eight cells instead of re-running the full ThinkTree.
 Frame validation, work progress and botches follow RimWorld's normal rules.
 
 RimWorld 1.7 is a single-player candidate. The 1.5 and 1.6 builds retain their

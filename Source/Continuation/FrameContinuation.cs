@@ -248,7 +248,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
         {
             if (frame.IsForbidden(pawn) || !frame.Position.InAllowedArea(pawn) ||
                 frame.IsBurning() || frame.Position.GetDangerFor(pawn, frame.Map) != Danger.None ||
-#if RW_1_0
+#if !RW_LUDEON_TK
                 frame.MaterialsNeeded().Count != 0 ||
 #else
                 !frame.IsCompleted() ||
@@ -302,7 +302,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
             {
                 return false;
             }
-#if RW_1_0
+#if !RW_LUDEON_TK
             return terrain.CostListAdjusted(null).Count == 0;
 #else
             return frame.TotalMaterialCost().Count == 0;

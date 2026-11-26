@@ -10,14 +10,21 @@ namespace HarmonyLib
     internal sealed class Harmony
     {
         public static int InstallCount;
+        public static MethodInfo Postfix;
         public Harmony(string owner) { }
-        public void Patch(MethodInfo original, HarmonyMethod postfix) => InstallCount++;
+        public void Patch(MethodInfo original, HarmonyMethod postfix)
+        {
+            InstallCount++;
+            Postfix = postfix.Method;
+        }
     }
 
     internal sealed class HarmonyMethod
     {
         public int priority;
-        public HarmonyMethod(Type type, string name) { }
+        public readonly MethodInfo Method;
+        public HarmonyMethod(Type type, string name) =>
+            Method = type.GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic);
     }
 
     internal static class Priority
@@ -59,7 +66,12 @@ namespace Verse
     internal record struct IntVec3(int X)
     {
         public static IntVec3 operator +(IntVec3 a, IntVec3 b) => new IntVec3(a.X + b.X);
-        public bool InBounds(Map map) => true;
+        public bool InBounds(Map map) => !map.OutOfBounds.Contains(this);
+        public bool InAllowedArea(Pawn pawn)
+        {
+            var area = pawn.playerSettings.EffectiveAreaRestrictionInPawnCurrentMap;
+            return area == null || area.Cells.Count == 0 || area[this];
+        }
         public List<Thing> GetThingList(Map map) =>
             map.Things.TryGetValue(this, out var things) ? things : Empty;
         public Danger GetDangerFor(Pawn pawn, Map map) => map.Dangers.GetValueOrDefault(this);
@@ -79,6 +91,7 @@ namespace Verse
         public readonly MapPawns mapPawns = new();
         public readonly Dictionary<IntVec3, List<Thing>> Things = new();
         public readonly Dictionary<IntVec3, Danger> Dangers = new();
+        public readonly HashSet<IntVec3> OutOfBounds = new();
     }
 
     internal sealed class AreaManager
@@ -105,7 +118,22 @@ namespace Verse
 
     internal static class GenLocalDate
     {
-        public static int HourOfDay(Pawn pawn) => pawn.Hour;
+        public static int DayTick(Pawn pawn) => pawn.DayTick;
+    }
+
+    internal static class Find
+    {
+        public static readonly TestTickManager TickManager = new();
+    }
+
+    internal sealed class TestTickManager
+    {
+        public int TicksGame = 100000;
+    }
+
+    internal static class Prefs
+    {
+        public static bool DevMode { get; set; }
     }
 
     internal class Thing
@@ -114,6 +142,7 @@ namespace Verse
         public IntVec3 Position;
         public IntVec3 PositionHeld => Position;
         public ThingDef def;
+        public object Faction;
         public bool Spawned = true;
         public bool Forbidden;
         public bool Burning;
@@ -139,7 +168,8 @@ namespace Verse
         public readonly JobTracker jobs = new();
         public readonly MindState mindState = new();
         public readonly WorkSettings workSettings = new();
-        public readonly NeedTracker needs = new();
+        public NeedTracker needs = new();
+        public readonly HealthTracker health = new();
         public readonly RaceProperties RaceProps = new();
         public Timetable timetable = new();
         public readonly PlayerSettings playerSettings = new();
@@ -148,10 +178,25 @@ namespace Verse
         public bool InMentalState;
         public object Lord;
         public bool NeedsTending;
-        public Job EmergencyJob;
-        public int Hour = 12;
+        public bool UrgentTending;
+        public bool IsColonyMech { get; set; }
+        public MechControlGroup ControlGroup { get; set; }
+        public bool AutofeedJobAvailable { get; set; }
+        public bool ChemicalJobAvailable;
+        public bool DependencyDue { get; set; }
+        public bool DependencyJobAvailable { get; set; }
+        public bool HemogenGene { get; set; }
+        public bool HemogenJobAvailable { get; set; }
+        public int DayTick = 12 * GenDate.TicksPerHour + 100;
+        public int ReachChecks;
+        public int EmergencyChecks;
+        public MechControlGroup GetMechControlGroup() => ControlGroup;
         public bool CanReserve(Frame frame) => frame.Reservable;
-        public bool CanReach(Frame frame, PathEndMode path, Danger danger) => frame.Reachable;
+        public bool CanReach(Frame frame, PathEndMode path, Danger danger)
+        {
+            ReachChecks++;
+            return frame.Reachable;
+        }
     }
 
     internal sealed class PlayerSettings
@@ -162,6 +207,20 @@ namespace Verse
     internal sealed class RaceProperties
     {
         public float FoodLevelPercentageWantEat = 0.35f;
+        public bool Humanlike = true;
+    }
+
+    internal sealed class HealthTracker
+    {
+        public readonly HediffSet hediffSet = new();
+    }
+
+    internal sealed class HediffSet
+    {
+        public TemperatureInjuryStage TemperatureStage;
+        public bool Labor { get; set; }
+        public bool HasTemperatureInjury(TemperatureInjuryStage stage) => TemperatureStage >= stage;
+        public bool InLabor() => Labor;
     }
 
     internal sealed class NeedTracker
@@ -169,6 +228,8 @@ namespace Verse
         public readonly Need food = new();
         public readonly Need rest = new();
         public readonly Need joy = new();
+        public Need energy { get; set; }
+        public bool ChemicalDesire;
     }
 
     internal sealed class Need
@@ -180,6 +241,11 @@ namespace Verse
     internal sealed class MindState
     {
         public object duty;
+        public ThinkNode lastJobGiver;
+        public ThinkTreeDef lastJobGiverThinkTree;
+#if RW_1_0
+        public object lastGivenWorkType = new object();
+#endif
         public readonly PriorityWork priorityWork = new();
     }
 
@@ -201,7 +267,9 @@ namespace Verse
 
     internal sealed class WorkSettings
     {
+        public bool EverWork = true;
         public readonly List<WorkGiver> WorkGiversInOrderNormal = new();
+        public readonly List<WorkGiver> WorkGiversInOrderEmergency = new();
     }
 
     internal sealed class JobDef { }
@@ -211,14 +279,27 @@ namespace Verse
         public Job Job;
         public JobTag? Tag;
         public JobCondition EndCondition;
+        public bool ReturnToPool { get; private set; }
+        public ThinkNode Source;
+        public ThinkTreeDef Tree;
         public readonly List<Job> jobQueue = new();
         public int Starts;
 
-        public void StartJob(Job next, JobCondition condition, bool cancelBusyStances, JobTag? tag)
+        public void StartJob(Job next, JobCondition condition, ThinkNode jobGiver, bool cancelBusyStances,
+            ThinkTreeDef thinkTree, JobTag? tag
+#if !RW_1_0
+            , bool canReturnCurJobToPool
+#endif
+            )
         {
             Job = next;
+            Source = jobGiver;
+            Tree = thinkTree;
             Tag = tag;
             EndCondition = condition;
+#if !RW_1_0
+            ReturnToPool = canReturnCurJobToPool;
+#endif
             Starts++;
         }
     }
@@ -238,7 +319,23 @@ namespace Verse.AI
         public JobDef def;
         public bool playerForced;
         public LocalTargetInfo targetA;
+        public int startTick;
+#if !RW_1_0
         public WorkGiverDef workGiverDef;
+        public ThinkNode jobGiver;
+        public ThinkTreeDef jobGiverThinkTree;
+#endif
+    }
+
+    internal class ThinkNode { }
+    internal class ThinkTreeDef { }
+
+    internal abstract class ThinkNode_JobGiver : ThinkNode
+    {
+        public virtual float GetPriority(Pawn pawn) => 0f;
+        protected virtual bool CanIssueJob(Pawn pawn) => false;
+        public ThinkResult TryIssueJobPackage(Pawn pawn, JobIssueParams input) =>
+            new(CanIssueJob(pawn) ? new Job() : null);
     }
 
     internal enum JobCondition { Succeeded }
@@ -278,7 +375,6 @@ namespace RimWorld
 {
     internal sealed class Fire : Thing
     {
-        public Thing parent;
     }
 
     internal class Frame : Thing
@@ -288,9 +384,69 @@ namespace RimWorld
         public JobDef OfferedDef = JobDefOf.FinishFrame;
         public Frame OfferedTarget;
         public bool OfferedForced;
+        public bool Completed = true;
+        public List<object> MaterialsNeeded() => Completed ? new() : new() { new object() };
+        public List<object> TotalMaterialCost() => ((TerrainDef)def.entityDefToBuild).CostListAdjusted(null);
+        public bool IsCompleted() => Completed;
     }
 
-    internal sealed class TerrainDef { }
+    internal sealed class TerrainDef
+    {
+        public bool HasMaterialCost;
+        public List<object> CostListAdjusted(ThingDef stuff) => HasMaterialCost ? new() { new object() } : new();
+    }
+
+    internal static class GenDate
+    {
+        public const int TicksPerHour = 2500;
+    }
+
+    internal enum TemperatureInjuryStage { None, Initial, Serious }
+
+    internal static class ModsConfig
+    {
+        public static bool BiotechActive = true;
+    }
+
+    internal static class MechWorkModeDefOf
+    {
+        public static readonly object Work = new();
+    }
+
+    internal sealed class MechControlGroup
+    {
+        public object WorkMode = MechWorkModeDefOf.Work;
+        public float RechargeThreshold = 15f;
+    }
+
+    internal sealed class JobGiver_GetEnergy_Charger : ThinkNode_JobGiver
+    {
+        public override float GetPriority(Pawn pawn) =>
+            pawn.needs.energy is { } energy && energy.CurLevel + 0.1f < pawn.ControlGroup.RechargeThreshold ? 9.5f : 0f;
+    }
+
+    internal sealed class JobGiver_Autofeed : ThinkNode_JobGiver
+    {
+        protected override bool CanIssueJob(Pawn pawn) => pawn.AutofeedJobAvailable;
+    }
+
+    internal sealed class JobGiver_SatisfyChemicalNeed : ThinkNode_JobGiver
+    {
+        public override float GetPriority(Pawn pawn) => pawn.needs.ChemicalDesire ? 9.25f : 0f;
+        protected override bool CanIssueJob(Pawn pawn) => pawn.ChemicalJobAvailable;
+    }
+
+    internal sealed class JobGiver_SatifyChemicalDependency : ThinkNode_JobGiver
+    {
+        public override float GetPriority(Pawn pawn) => pawn.DependencyDue ? 9.25f : 0f;
+        protected override bool CanIssueJob(Pawn pawn) => pawn.DependencyJobAvailable;
+    }
+
+    internal sealed class JobGiver_GetHemogen : ThinkNode_JobGiver
+    {
+        public override float GetPriority(Pawn pawn) => pawn.HemogenGene ? 9.1f : 0f;
+        protected override bool CanIssueJob(Pawn pawn) => pawn.HemogenJobAvailable;
+    }
     internal sealed class TimeAssignmentDef { }
 
     internal static class TimeAssignmentDefOf
@@ -304,13 +460,6 @@ namespace RimWorld
     {
         public static readonly JobDef PlaceNoCostFrame = new();
         public static readonly JobDef FinishFrame = new();
-        public static readonly JobDef Rescue = new();
-        public static readonly JobDef BeatFire = new();
-    }
-
-    internal static class HealthAIUtility
-    {
-        public static bool ShouldBeTendedNowByPlayer(Pawn pawn) => pawn.NeedsTending;
     }
 
     internal sealed class JobDriver_PlaceNoCostFrame
@@ -323,8 +472,24 @@ namespace RimWorld
     {
         public bool emergency;
         private bool PawnCanUseWorkGiver(Pawn pawn, WorkGiver giver) => giver.Allowed && !giver.ShouldSkip(pawn);
-        public ThinkResult TryIssueJobPackage(Pawn pawn, JobIssueParams input) =>
-            new ThinkResult(emergency ? pawn.EmergencyJob : null);
+        public ThinkResult TryIssueJobPackage(Pawn pawn, JobIssueParams input)
+        {
+            pawn.EmergencyChecks++;
+            if (emergency)
+            {
+                foreach (var giver in pawn.workSettings.WorkGiversInOrderEmergency)
+                {
+                    if (PawnCanUseWorkGiver(pawn, giver) && giver.OffersEmergency(pawn))
+                    {
+#if RW_1_0
+                        pawn.mindState.lastGivenWorkType = giver;
+#endif
+                        return new ThinkResult(new Job());
+                    }
+                }
+            }
+            return default;
+        }
     }
 
     internal sealed class WorkGiverDef
@@ -337,7 +502,13 @@ namespace RimWorld
         public WorkGiverDef def;
         public bool Allowed = true;
         public bool Skip;
-        public bool ShouldSkip(Pawn pawn) => Skip;
+        public int SkipCalls;
+        public Func<Pawn, bool> OffersEmergency;
+        public bool ShouldSkip(Pawn pawn)
+        {
+            SkipCalls++;
+            return Skip;
+        }
     }
 
     internal sealed class WorkGiver_Scanner : WorkGiver

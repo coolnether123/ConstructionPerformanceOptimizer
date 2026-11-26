@@ -139,15 +139,17 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 return;
             }
 
-#if !RW_1_0
+#if RW_1_0
+            // RimWorld 1.0 keeps the active job's source on the pawn.
+            pawn.jobs.StartJob(next, JobCondition.Succeeded, jobGiver: pawn.mindState.lastJobGiver,
+                cancelBusyStances: false, thinkTree: pawn.mindState.lastJobGiverThinkTree,
+                tag: finishFrames.tagToGive);
+#else
             next.workGiverDef = finishFrames;
-#endif
             pawn.jobs.StartJob(next, JobCondition.Succeeded, jobGiver: placement.jobGiver,
                 cancelBusyStances: false, thinkTree: placement.jobGiverThinkTree,
-#if !RW_1_0
-                canReturnCurJobToPool: true,
+                canReturnCurJobToPool: true, tag: finishFrames.tagToGive);
 #endif
-                tag: finishFrames.tagToGive);
             if (pawn.CurJob == next)
             {
                 hits++;

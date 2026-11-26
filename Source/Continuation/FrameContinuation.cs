@@ -318,7 +318,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 return false;
             }
 #if !RW_LUDEON_TK
-            return terrain.CostListAdjusted(null).Count == 0;
+            return terrain.CostListAdjusted(frame.Stuff)?.Count == 0;
 #else
             return frame.TotalMaterialCost().Count == 0;
 #endif

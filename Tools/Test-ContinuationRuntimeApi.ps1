@@ -98,6 +98,9 @@ foreach ($path in $GameAssemblies)
         Assert-References @(Get-MethodsAndClosures ($game.GetType('RimWorld.Toils_Construct'))) @('SetTarget')
 
         $finish = $game.GetType('RimWorld.JobDriver_ConstructFinishFrame')
+        $frame = $game.GetType('RimWorld.Frame')
+        $cost = if ([version]$version -lt [version]'1.5') { 'MaterialsNeeded' } else { 'TotalMaterialCost' }
+        Assert-References @(Get-Method $frame $cost) @('get_Stuff','CostListAdjusted')
         Assert-References @(Get-MethodsAndClosures $finish) @('CanConstruct','FailOn','FailConstruction','CompleteConstruction','Learn')
         $driver = $game.GetType('Verse.AI.JobDriver')
         Assert-References @(Get-Method $driver 'TryActuallyStartNextToil') @('CheckCurrentToilEndOrFail','initAction')

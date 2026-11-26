@@ -93,6 +93,7 @@ var nearbyDeclines = new (string Name, Action<Pawn, Frame> Arrange, bool Reaches
 {
     ("material-backed building", (p, f) => f.def.entityDefToBuild = new ThingDef(), false),
     ("supplied terrain requiring materials", (p, f) => ((TerrainDef)f.def.entityDefToBuild).HasMaterialCost = true, false),
+    ("supplied stuffable terrain", (p, f) => f.Stuff = new ThingDef(), false),
     ("incomplete frame", (p, f) => f.Completed = false, false),
     ("different faction", (p, f) => f.Faction = new object(), false),
     ("forbidden", (p, f) => f.Forbidden = true, false),

@@ -146,6 +146,7 @@ namespace Verse
 
     internal class Thing
     {
+        public ThingDef Stuff;
         public Map Map;
         public IntVec3 Position;
         public IntVec3 PositionHeld => Position;
@@ -395,14 +396,14 @@ namespace RimWorld
         public bool OfferedForced;
         public bool Completed = true;
         public List<object> MaterialsNeeded() => Completed ? new() : new() { new object() };
-        public List<object> TotalMaterialCost() => ((TerrainDef)def.entityDefToBuild).CostListAdjusted(null);
+        public List<object> TotalMaterialCost() => ((TerrainDef)def.entityDefToBuild).CostListAdjusted(Stuff);
         public bool IsCompleted() => Completed;
     }
 
     internal sealed class TerrainDef
     {
         public bool HasMaterialCost;
-        public List<object> CostListAdjusted(ThingDef stuff) => HasMaterialCost ? new() { new object() } : new();
+        public List<object> CostListAdjusted(ThingDef stuff) => HasMaterialCost || stuff != null ? new() { new object() } : new();
     }
 
     internal static class GenDate

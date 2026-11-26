@@ -229,7 +229,7 @@ FrameContinuation.LogContinuationCounts();
 Require(Log.LastMessage.EndsWith($"attempts={attempts} hits={handoffs}"), "Count attempts and successful starts.");
 #if RW_1_0
 const string era = "1.0";
-#elif RW_UNPOOLED_TOIL
+#elif !RW_LUDEON_TK
 const string era = "1.4";
 #else
 const string era = "1.5+";

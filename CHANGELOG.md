@@ -3,9 +3,11 @@
 All notable changes to Construction Performance Optimizer are documented here.
 The project follows Semantic Versioning.
 
-## Unreleased
+## 1.1.0 candidate
 
-- Added a single-player candidate for RimWorld 1.7.4976 rev1043 (Waylith). The candidate includes zero-cost terrain continuation and the paired validation cadence and completion guard. Multiplayer on 1.7 is untested.
+- Restored vanilla job selection after zero-cost terrain placement. Queued orders, allowed areas, needs and per-work-giver settings apply through RimWorld's normal job search.
+- Restored vanilla frame validation on toil entry and on each check during work. An invalid frame can no longer accrue work, experience or additional botch rolls because of CPO.
+- Rebuilt all eight payloads in vanilla mode, including a single-player candidate for RimWorld 1.7. Multiplayer on 1.7 is untested.
 
 ### Changed
 

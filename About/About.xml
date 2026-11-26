@@ -3,7 +3,7 @@
   <name>Construction Performance Optimizer</name>
   <author>Coolnether123</author>
   <packageId>coolnether123.constructionperformanceoptimizer</packageId>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <supportedVersions>
     <li>1.0</li>
     <li>1.1</li>
@@ -14,19 +14,11 @@
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description><![CDATA[Construction Performance Optimizer helps RimWorld stay responsive when your colony has a large construction backlog.
+  <description><![CDATA[This version leaves construction job selection and validation to RimWorld. It disables the earlier shortcuts so queued orders, work priorities, blocked frames and construction botches follow the game's normal rules.
 
-Colonies with hundreds or thousands of blueprints may spend substantial processing time repeatedly checking unfinished construction. CPO reduces those checks so the game can spend more time advancing the simulation.
+Includes builds for RimWorld 1.0 through 1.7. RimWorld 1.7 is a single-player candidate.
 
-The benefit is most noticeable with large building plans, long construction queues, terrain-building mods such as Tilled Soil, many builders, or higher game speeds.
-
-The improvement depends on how much construction is active. It may be substantial in construction-heavy colonies and barely noticeable when little is being built.
-
-CPO improves game performance. It does not make pawns build faster, alter work priorities, skip material delivery, change construction success chances, or bypass final construction authorization.
-
-Supports RimWorld 1.0 through 1.6. RimWorld 1.0 uses only the continuation optimization for compatibility with its older runtime. Single-player is supported on every listed version. Multiplayer is supported only on RimWorld 1.5 and 1.6, and every player must use the same CPO version and mod list.
-
-Requires Harmony. No settings and no save data. Normally safe to add or remove between sessions; keep a normal save backup when changing a large mod list.]]></description>
+Requires Harmony. No settings and no save data.]]></description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

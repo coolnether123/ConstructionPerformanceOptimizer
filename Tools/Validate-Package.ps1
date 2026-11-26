@@ -38,8 +38,11 @@ $previewPath = Get-RequiredPath 'About\Preview.png'
 $metadata = $about.ModMetaData
 Assert-Condition ($null -ne $metadata) 'About.xml must have ModMetaData as its root element.'
 $null = Get-RequiredPath 'LICENSE'
-$null = Get-RequiredPath 'README.md'
-$null = Get-RequiredPath 'CHANGELOG.md'
+if (!$Distribution)
+{
+    $null = Get-RequiredPath 'README.md'
+    $null = Get-RequiredPath 'CHANGELOG.md'
+}
 
 Assert-Condition ($metadata.name -eq 'Construction Performance Optimizer') 'Unexpected mod name in About.xml.'
 Assert-Condition ($metadata.author -eq 'Coolnether123') 'Unexpected author in About.xml.'

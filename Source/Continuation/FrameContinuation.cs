@@ -46,14 +46,9 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 {
                     throw new InvalidOperationException("Vanilla's work-giver eligibility method is unavailable.");
                 }
-                var check = (Func<Pawn, WorkGiver, bool>)Delegate.CreateDelegate(
+                // This calls ShouldSkip in every supported version.
+                canUseWorkGiver = (Func<Pawn, WorkGiver, bool>)Delegate.CreateDelegate(
                     typeof(Func<Pawn, WorkGiver, bool>), new JobGiver_Work(), eligibility);
-#if RW_1_0
-                canUseWorkGiver = (pawn, giver) => check(pawn, giver) && !giver.ShouldSkip(pawn);
-#else
-                // Vanilla's method calls ShouldSkip as part of its eligibility checks.
-                canUseWorkGiver = check;
-#endif
                 nearbyCellCount = GenRadial.NumCellsInRadius(NearbyRadius);
                 new Harmony(Owner).Patch(placement, postfix: new HarmonyMethod(typeof(FrameContinuation),
                     nameof(AppendContinuationToil)) { priority = Priority.Last });
@@ -104,7 +99,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 return;
             }
 
-            var workGivers = pawn.workSettings?.WorkGiversInOrderNormal;
+            var workGivers = pawn.workSettings?.EverWork == true ? pawn.workSettings.WorkGiversInOrderNormal : null;
             WorkGiver_Scanner scanner = null;
             if (workGivers != null)
             {

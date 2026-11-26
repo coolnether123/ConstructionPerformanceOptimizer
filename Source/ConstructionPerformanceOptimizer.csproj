@@ -58,6 +58,9 @@
   <PropertyGroup Condition="'$(RimWorldVersion)' &gt;= '1.5'">
     <DefineConstants>$(DefineConstants);RW_LUDEON_TK</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(RimWorldVersion)' &gt;= '1.4'">
+    <DefineConstants>$(DefineConstants);RW_BIOTECH</DefineConstants>
+  </PropertyGroup>
 
   <ItemGroup Condition="'$(RimWorldVersion)' != '1.0'">
     <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />

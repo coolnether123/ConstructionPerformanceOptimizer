@@ -16,6 +16,13 @@ namespace ConstructionPerformanceOptimizer.Continuation
         private const string Owner = "coolnether123.constructionperformanceoptimizer";
         private const float NearbyRadius = 8f;
         private static readonly JobGiver_Work EmergencyWork = new JobGiver_Work { emergency = true };
+        private static readonly JobGiver_SatisfyChemicalNeed ChemicalNeed = new JobGiver_SatisfyChemicalNeed();
+#if RW_BIOTECH
+        private static readonly JobGiver_GetEnergy_Charger MechRecharge = new JobGiver_GetEnergy_Charger();
+        private static readonly JobGiver_Autofeed Autofeed = new JobGiver_Autofeed();
+        private static readonly JobGiver_SatifyChemicalDependency ChemicalDependency = new JobGiver_SatifyChemicalDependency();
+        private static readonly JobGiver_GetHemogen Hemogen = new JobGiver_GetHemogen();
+#endif
         private static Func<Pawn, WorkGiver, bool> canUseWorkGiver;
         private static WorkGiverDef finishFrames;
         private static int nearbyCellCount;
@@ -94,7 +101,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
                 pawn.Drafted || pawn.InMentalState || pawn.mindState.duty != null || pawn.GetLord() != null ||
                 !(placement.targetA.Thing is Frame placed) || !placed.Spawned ||
                 !(placed.def.entityDefToBuild is TerrainDef) || placed.Map != pawn.Map ||
-                NeedsInterrupt(pawn) || !ScheduleAllowsWork(pawn, placement))
+                !ScheduleAllowsWork(pawn, placement) || NeedsInterrupt(pawn))
             {
                 return;
             }
@@ -150,9 +157,49 @@ namespace ConstructionPerformanceOptimizer.Continuation
         private static bool NeedsInterrupt(Pawn pawn)
         {
             var needs = pawn.needs;
-            return (needs.food != null && needs.food.CurLevelPercentage < pawn.RaceProps.FoodLevelPercentageWantEat) ||
+            var hediffs = pawn.health?.hediffSet;
+            if (needs == null || hediffs?.HasTemperatureInjury(TemperatureInjuryStage.Serious) == true ||
+                (needs.food != null && needs.food.CurLevelPercentage < pawn.RaceProps.FoodLevelPercentageWantEat) ||
                 (needs.rest != null && needs.rest.CurLevel < 0.3f) ||
-                (needs.joy != null && needs.joy.CurLevel < 0.35f);
+                (needs.joy != null && needs.joy.CurLevel < 0.35f))
+            {
+                return true;
+            }
+
+#if RW_BIOTECH
+            if (ModsConfig.BiotechActive)
+            {
+                if (pawn.IsColonyMech)
+                {
+                    return pawn.GetMechControlGroup()?.WorkMode != MechWorkModeDefOf.Work ||
+                        MechRecharge.GetPriority(pawn) > 0f;
+                }
+                if (pawn.RaceProps.Humanlike && (hediffs?.InLabor() == true ||
+                    HasJob(pawn, Autofeed) || HasPriorityJob(pawn, ChemicalDependency) ||
+                    HasPriorityJob(pawn, Hemogen)))
+                {
+                    return true;
+                }
+            }
+#endif
+            return HasPriorityJob(pawn, ChemicalNeed);
+        }
+
+        private static bool HasPriorityJob(Pawn pawn, ThinkNode_JobGiver giver)
+        {
+            // These needs outrank work at every timetable assignment that permits continuation.
+            return giver.GetPriority(pawn) > 0f && HasJob(pawn, giver);
+        }
+
+        private static bool HasJob(Pawn pawn, ThinkNode_JobGiver giver)
+        {
+            ThinkResult result = giver.TryIssueJobPackage(pawn, default(JobIssueParams));
+            if (!result.IsValid)
+            {
+                return false;
+            }
+            ReturnUnusedJob(result.Job);
+            return true;
         }
 
         private static bool ScheduleAllowsWork(Pawn pawn, Job placement)

@@ -7,6 +7,8 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Measure')][string]$Fixture,
     [Parameter(Mandatory = $true, ParameterSetName = 'Measure')][string]$FixtureSha256,
     [Parameter(Mandatory = $true, ParameterSetName = 'Measure')][ValidateRange(1, 12000)][int]$Blueprints,
+    [Parameter(ParameterSetName = 'Measure')]
+    [ValidateSet('TilledSoil', 'MixedConstruction')][string]$Scenario = 'TilledSoil',
     [Parameter(Mandatory = $true, ParameterSetName = 'Read')][switch]$ReadExisting
 )
 
@@ -15,6 +17,12 @@ $rwa = 'H:\Dev\RimWorld\Infrastructure\AgenticHarness\RimWorld-Agent\Tools\rwa.c
 $soil = 'D:\Steam Library\steamapps\workshop\content\294100\725747149'
 $pairs = 9
 $ticks = 3000
+$mixedMaterials = @(
+    @{ Def = 'Wall'; Stuff = 'WoodLog'; Count = 36 }
+    @{ Def = 'Door'; Stuff = 'WoodLog'; Count = 4 }
+    @{ Def = 'Bed'; Stuff = 'WoodLog'; Count = 8 }
+    @{ Def = 'DiningChair'; Stuff = 'WoodLog'; Count = 8 }
+)
 
 function Read-Measurement([string]$path)
 {
@@ -31,14 +39,27 @@ function Write-Summary
     {
         $baseline = Read-Measurement (Join-Path $OutputRoot "baseline-$pair.txt")
         $candidate = Read-Measurement (Join-Path $OutputRoot "candidate-$pair.txt")
+        $counterPath = Join-Path $OutputRoot "candidate-$pair-counts.json"
+        $counts = if (Test-Path -LiteralPath $counterPath)
+        {
+            Get-Content -Raw -LiteralPath $counterPath | ConvertFrom-Json
+        }
         [pscustomobject]@{ Pair = $pair; BaselineTPS = $baseline; CandidateTPS = $candidate
-            PairedPercent = 100 * ($candidate / $baseline - 1) }
+            PairedPercent = 100 * ($candidate / $baseline - 1)
+            Attempts = $counts.Attempts; Hits = $counts.Hits }
     }
     $mean = ($rows.PairedPercent | Measure-Object -Average).Average
     $sumSquares = ($rows | ForEach-Object { [Math]::Pow($_.PairedPercent - $mean, 2) } |
         Measure-Object -Sum).Sum
     # Two-sided Student t interval with eight degrees of freedom.
     $margin = 2.306004135 * [Math]::Sqrt($sumSquares / (($pairs - 1) * $pairs))
+    $counterPairs = @($rows | Where-Object { $null -ne $_.Attempts }).Count
+    if ($counterPairs -ne $pairs -and (!$ReadExisting -or $counterPairs -ne 0))
+    {
+        throw "Expected counters for all $pairs candidate pairs. Found $counterPairs."
+    }
+    $attempts = if ($counterPairs) { ($rows.Attempts | Measure-Object -Sum).Sum }
+    $hits = if ($counterPairs) { ($rows.Hits | Measure-Object -Sum).Sum }
     if (!$ReadExisting) { $rows | Export-Csv -LiteralPath (Join-Path $OutputRoot 'pairs.csv') -NoTypeInformation }
     [pscustomobject]@{
         Pairs = $pairs
@@ -47,6 +68,9 @@ function Write-Summary
         MeanPairedPercent = $mean
         Lower95 = $mean - $margin
         Upper95 = $mean + $margin
+        Attempts = $attempts
+        Hits = $hits
+        HitRatePercent = if ($attempts -gt 0) { 100 * $hits / $attempts }
     }
 }
 
@@ -98,7 +122,9 @@ if (!$doctor.Ready -or $doctor.RequestedVersion -ne $version -or $doctor.LeaseBl
     throw "Doctor did not admit $expected ($runtimeId). See $OutputRoot\doctor.json"
 }
 [pscustomobject]@{ Build = $expected; RuntimeId = $runtimeId; Fixture = $Fixture; FixtureSha256 = $hash
-    Blueprints = $Blueprints; Candidate = $CandidateRoot; CandidateDllSha256 = $payloadHash
+    Scenario = $Scenario; Blueprints = $Blueprints
+    MaterialBlueprints = if ($Scenario -eq 'MixedConstruction') { $mixedMaterials }
+    Candidate = $CandidateRoot; CandidateDllSha256 = $payloadHash
     Pairs = $pairs; MeasuredTicks = $ticks } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputRoot 'series.json')
 
 function Send-Command([string]$command)
@@ -108,6 +134,28 @@ function Send-Command([string]$command)
     if (!$out) { throw "No output for $command. See $rawLog" }
     Add-Content -LiteralPath $log -Value @(">> $command", $out)
     return $out
+}
+
+function Read-ContinuationCounts
+{
+    $manifest = Get-Content -Raw -LiteralPath $lane.Session | ConvertFrom-Json
+    $playerLog = $manifest.LogPath
+    if (!$playerLog) { throw "Harness returned no player log for $($lane.SessionId)." }
+    $pattern = '\[Construction Performance Optimizer\] continuation attempts=(\d+) hits=(\d+)\s*$'
+    $before = @(Select-String -LiteralPath $playerLog -Pattern $pattern).Count
+    $result = Send-Command 'debug-action LogContinuationCounts'
+    if ($result -notmatch 'debugActionInvoked=true') { throw "Continuation counter action failed. See $log" }
+    for ($read = 0; $read -lt 10; $read++)
+    {
+        $entries = @(Select-String -LiteralPath $playerLog -Pattern $pattern)
+        if ($entries.Count -gt $before)
+        {
+            $match = $entries[-1].Matches[0]
+            return @{ Attempts = [long]$match.Groups[1].Value; Hits = [long]$match.Groups[2].Value }
+        }
+        Start-Sleep -Milliseconds 250
+    }
+    throw "Continuation counter was not written to $playerLog."
 }
 
 foreach ($pair in 1..$pairs)
@@ -122,7 +170,7 @@ foreach ($pair in 1..$pairs)
             throw 'Fixture or candidate changed during the series.'
         }
         $options = @('start', '-Version', $version, '-RuntimeId', $runtimeId, '-Mode', 'Benchmark',
-            '-Purpose', "CPO r3 $Build $arm $pair", '-ModPath', $soil, '-SeedSavePaths', $Fixture)
+            '-Purpose', "CPO r4 $Build $Scenario $arm $pair", '-ModPath', $soil, '-SeedSavePaths', $Fixture)
         if ($arm -eq 'candidate') { $options += @('-AdditionalModPaths', $CandidateRoot) }
         $lane = Invoke-Harness $options $rawLog -RetryBusy
         if (!$lane.SessionId) { throw "Harness start returned no session ID. See $rawLog" }
@@ -142,8 +190,32 @@ foreach ($pair in 1..$pairs)
                 Start-Sleep -Seconds 3
             }
             if (!$loaded) { throw "The expected $Blueprints blueprints did not load. See $log" }
+            if ($Scenario -eq 'MixedConstruction')
+            {
+                foreach ($item in $mixedMaterials)
+                {
+                    $state = Send-Command "dev-run construction-fixture report-material $($item.Count) $($item.Def) $($item.Stuff)"
+                    if ($state -notmatch "(?m)^constructionMaterial\.blueprints=$($item.Count)\s*$")
+                    {
+                        throw "Expected $($item.Count) $($item.Stuff) $($item.Def) blueprints. See $log"
+                    }
+                }
+            }
+            if ($arm -eq 'candidate') { $before = Read-ContinuationCounts }
             Send-Command "dev-run measure-ticks $ticks" | Out-Null
             $tps = Read-Measurement $log
+            if ($arm -eq 'candidate')
+            {
+                $after = Read-ContinuationCounts
+                $attempts = $after.Attempts - $before.Attempts
+                $hits = $after.Hits - $before.Hits
+                if ($attempts -lt 0 -or $hits -lt 0 -or $hits -gt $attempts)
+                {
+                    throw "Invalid continuation counter delta for pair $pair. See $log."
+                }
+                [pscustomobject]@{ Attempts = $attempts; Hits = $hits } | ConvertTo-Json |
+                    Set-Content -LiteralPath (Join-Path $OutputRoot "candidate-$pair-counts.json")
+            }
             Send-Command 'dev-run construction-fixture report 12000 GT_SoilTilled' | Out-Null
             Write-Output "$Build pair $pair $arm $tps TPS"
         }

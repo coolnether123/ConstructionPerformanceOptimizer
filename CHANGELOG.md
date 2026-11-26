@@ -6,6 +6,8 @@ The project follows Semantic Versioning.
 ## 1.1.0 candidate
 
 - Added guarded continuation after zero-cost terrain placement. Queued and forced orders, disabled work givers, unsafe frames, urgent needs, schedule changes and emergencies defer to RimWorld's job selection.
+- Limited nearby continuation to zero-cost terrain within eight cells. Preserved the placement job's context and made timetable checks use its saved start tick.
+- Added gates for serious temperature injury, actionable chemical and hemogen needs, urgent baby feeding, labor, and mechs that need recharging or are out of Work mode. Emergency work only blocks continuation when RimWorld offers it to that pawn.
 - Use vanilla checks throughout frame work, including ticks that can award experience, complete a frame or roll a botch.
 - Added development-mode logging for continuation attempts and hits.
 - Rebuilt all eight optimized payloads from shared source, including a single-player candidate for RimWorld 1.7. Multiplayer on 1.7 is untested.

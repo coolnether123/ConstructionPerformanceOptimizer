@@ -14,7 +14,7 @@ each case. A handoff case with a sole ineligible candidate requires zero hits.
 | Case | Fixture or scripted change |
 | --- | --- |
 | Eligible continuation | Leave one reachable frame and no urgent work. Confirm one direct handoff. |
-| Nearby continuation | Make the placed frame ineligible and provide two eligible alternatives at different distances. Confirm selection of the nearer frame. |
+| Nearby continuation | Make the placed frame ineligible. Provide two eligible zero-cost terrain frames at different distances and a closer material-backed frame. Confirm selection of the nearest zero-cost frame. |
 | Queue | Add another Shift order during placement. |
 | Forced order | Prioritize placement outside the pawn's allowed area. |
 | Prioritized work | Set `priorityWork` while the pawn is finishing a normal placement. |
@@ -32,9 +32,16 @@ each case. A handoff case with a sole ineligible candidate requires zero hits.
 | Low food | Lower food just below the race's want-to-eat threshold and provide food. |
 | Low rest | Lower rest just below 30% and provide a bed. |
 | Low joy | Lower recreation just below 35% in Anything after tick 5000 and provide recreation. |
-| Schedule | Edit the current hour during placement, then repeat with an assignment change at the hour boundary. |
-| Home fire | Add a fire inside the home area away from the build, then repeat with a burning pawn moving into the area. |
-| Tending | Add a player-care patient needing active tending. |
+| Schedule | Change the current assignment during placement, then repeat with a job that crosses an hour boundary. Save during placement and compare the handoff before and after loading. On 1.5 and 1.6, repeat with a second player joining during placement and compare the next job and simulation clocks. |
+| Serious temperature injury | Test at the Serious stage of heatstroke or hypothermia, with a path to a safe temperature. Repeat at the preceding stage. |
+| Chemical addiction | Use withdrawal from an allowed drug with a reachable dose. Repeat with no available dose. |
+| Mech auto-recharge and work mode | With Biotech enabled, place as a constructoid just below and at the vanilla auto-recharge threshold. Repeat above the threshold in a non-Work mode. |
+| Labor | Start labor on a pawn in the placement job with Biotech enabled. |
+| Urgent baby feeding | Have the builder eligible to feed a reachable baby with urgent autofeeding and a valid food source. Repeat without a valid source. |
+| Chemical dependency | Use a due dependency with a reachable dose. Repeat with no available dose. |
+| Hemogen | Use a pawn with an actionable hemogen need and a reachable source. Repeat with no available source. |
+| Home fire | Test a reachable home-area fire for a pawn assigned to firefighting. Repeat with a fire that pawn cannot fight. |
+| Tending | Give a doctor a reachable patient eligible for emergency care. Repeat with only an animal needing minor tending elsewhere on the map. |
 | Emergency doctor or firefighter | Have the emergency work pass offer rescue or firefighting and record the selected job. |
 
 For validation, start the same finish job in both arms with the same random

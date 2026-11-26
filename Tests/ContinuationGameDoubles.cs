@@ -40,7 +40,11 @@ namespace HarmonyLib
     }
 }
 
+#if RW_LUDEON_TK
 namespace LudeonTK
+#else
+namespace Verse
+#endif
 {
     internal sealed class DebugActionAttribute : Attribute
     {

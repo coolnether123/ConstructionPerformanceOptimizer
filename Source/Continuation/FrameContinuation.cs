@@ -19,6 +19,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
         private static readonly JobGiver_SatisfyChemicalNeed ChemicalNeed = new JobGiver_SatisfyChemicalNeed();
 #if RW_BIOTECH
         private static readonly JobGiver_GetEnergy_Charger MechRecharge = new JobGiver_GetEnergy_Charger();
+        private static readonly JobGiver_BringBabyToSafety BabySafety = new JobGiver_BringBabyToSafety();
         private static readonly JobGiver_Autofeed Autofeed = new JobGiver_Autofeed();
         private static readonly JobGiver_SatifyChemicalDependency ChemicalDependency = new JobGiver_SatifyChemicalDependency();
         private static readonly JobGiver_GetHemogen Hemogen = new JobGiver_GetHemogen();
@@ -177,7 +178,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
                         MechRecharge.GetPriority(pawn) > 0f;
                 }
                 if (pawn.RaceProps.Humanlike && (hediffs?.InLabor() == true ||
-                    HasJob(pawn, Autofeed) || HasPriorityJob(pawn, ChemicalDependency) ||
+                    HasJob(pawn, BabySafety) || HasJob(pawn, Autofeed) || HasPriorityJob(pawn, ChemicalDependency) ||
                     HasPriorityJob(pawn, Hemogen)))
                 {
                     return true;

@@ -129,6 +129,8 @@ foreach ($path in $GameAssemblies)
         {
             $energy = $game.GetType('RimWorld.JobGiver_GetEnergy')
             Assert-References @(Get-Method $energy 'GetPriority') @('ShouldAutoRecharge')
+            $babySafety = $game.GetType('RimWorld.JobGiver_BringBabyToSafety')
+            Assert-References @(Get-Method $babySafety 'TryGiveJob') @('FindUnsafeBaby','BringBabyToSafetyUnforced')
         }
 
         $referenceCount = Assert-PayloadReferences $game $version

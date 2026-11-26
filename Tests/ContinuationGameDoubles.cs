@@ -190,6 +190,7 @@ namespace Verse
         public bool IsColonyMech { get; set; }
         public MechControlGroup ControlGroup { get; set; }
         public bool AutofeedJobAvailable { get; set; }
+        public bool BabySafetyJobAvailable { get; set; }
         public bool ChemicalJobAvailable;
         public bool DependencyDue { get; set; }
         public bool DependencyJobAvailable { get; set; }
@@ -431,6 +432,11 @@ namespace RimWorld
     {
         public override float GetPriority(Pawn pawn) =>
             pawn.needs.energy is { } energy && energy.CurLevel + 0.1f < pawn.ControlGroup.RechargeThreshold ? 9.5f : 0f;
+    }
+
+    internal sealed class JobGiver_BringBabyToSafety : ThinkNode_JobGiver
+    {
+        protected override bool CanIssueJob(Pawn pawn) => pawn.BabySafetyJobAvailable;
     }
 
     internal sealed class JobGiver_Autofeed : ThinkNode_JobGiver

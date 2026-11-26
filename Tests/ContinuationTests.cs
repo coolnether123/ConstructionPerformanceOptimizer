@@ -50,6 +50,7 @@ var declines = new (string Name, Action<Pawn, Frame> Arrange)[]
     ("mech with no control group", (p, f) => p.IsColonyMech = true),
     ("colonist in labor", (p, f) => p.health.hediffSet.Labor = true),
     ("urgent breastfeeding job", (p, f) => p.AutofeedJobAvailable = true),
+    ("baby needs bringing to safety", (p, f) => p.BabySafetyJobAvailable = true),
     ("chemical dependency with drugs available", (p, f) =>
     {
         p.DependencyDue = true;
@@ -214,6 +215,7 @@ var (noBiotech, _) = CreatePlacement();
 ModsConfig.BiotechActive = false;
 noBiotech.health.hediffSet.Labor = true;
 noBiotech.AutofeedJobAvailable = true;
+noBiotech.BabySafetyJobAvailable = true;
 noBiotech.DependencyDue = noBiotech.DependencyJobAvailable = true;
 noBiotech.HemogenGene = noBiotech.HemogenJobAvailable = true;
 RunContinuation(noBiotech);

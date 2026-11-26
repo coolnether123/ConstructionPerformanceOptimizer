@@ -235,7 +235,21 @@ namespace ConstructionPerformanceOptimizer.Continuation
             {
                 return false;
             }
-            ThinkResult emergency = EmergencyWork.TryIssueJobPackage(pawn, default(JobIssueParams));
+            ThinkResult emergency;
+#if RW_1_0
+            // The 1.0 work scan records its selected work type on the pawn.
+            var lastWorkType = pawn.mindState.lastGivenWorkType;
+            try
+            {
+                emergency = EmergencyWork.TryIssueJobPackage(pawn, default(JobIssueParams));
+            }
+            finally
+            {
+                pawn.mindState.lastGivenWorkType = lastWorkType;
+            }
+#else
+            emergency = EmergencyWork.TryIssueJobPackage(pawn, default(JobIssueParams));
+#endif
             if (!emergency.IsValid)
             {
                 return false;

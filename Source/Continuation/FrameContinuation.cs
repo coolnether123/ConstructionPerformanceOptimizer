@@ -112,7 +112,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
                     }
                 }
             }
-            if (scanner == null || !canUseWorkGiver(pawn, scanner) || HasEmergency(pawn))
+            if (scanner == null || !canUseWorkGiver(pawn, scanner))
             {
                 return;
             }
@@ -126,16 +126,21 @@ namespace ConstructionPerformanceOptimizer.Continuation
             {
                 return;
             }
+            if (HasEmergency(pawn))
+            {
+                ReturnUnusedJob(next);
+                return;
+            }
 
 #if !RW_1_0
             next.workGiverDef = finishFrames;
 #endif
             pawn.jobs.StartJob(next, JobCondition.Succeeded, jobGiver: placement.jobGiver,
-                cancelBusyStances: false, thinkTree: placement.jobGiverThinkTree, tag: finishFrames.tagToGive
+                cancelBusyStances: false, thinkTree: placement.jobGiverThinkTree,
 #if !RW_1_0
-                , canReturnCurJobToPool: true
+                canReturnCurJobToPool: true,
 #endif
-            );
+                tag: finishFrames.tagToGive);
             if (pawn.CurJob == next)
             {
                 hits++;
@@ -175,28 +180,12 @@ namespace ConstructionPerformanceOptimizer.Continuation
 
         private static bool HasEmergency(Pawn pawn)
         {
-            Map map = pawn.Map;
-            Area home = map.areaManager.Home;
-            List<Thing> fires = map.listerThings.ThingsOfDef(ThingDefOf.Fire);
-            for (int i = 0; i < fires.Count; i++)
+            // Vanilla checks this pawn's enabled givers, target eligibility and reachability.
+            // It also includes urgent self-tending and emergency bed jobs.
+            if (pawn.workSettings.WorkGiversInOrderEmergency.Count == 0)
             {
-                var fire = (Fire)fires[i];
-                if (home[fire.parent?.Position ?? fire.Position])
-                {
-                    return true;
-                }
+                return false;
             }
-
-            var patients = map.mapPawns.AllPawnsSpawned;
-            for (int i = 0; i < patients.Count; i++)
-            {
-                if (HealthAIUtility.ShouldBeTendedNowByPlayer(patients[i]))
-                {
-                    return true;
-                }
-            }
-
-            // Also let vanilla's emergency work pass consider rescue and modded emergency work.
             ThinkResult emergency = EmergencyWork.TryIssueJobPackage(pawn, default(JobIssueParams));
             if (!emergency.IsValid)
             {

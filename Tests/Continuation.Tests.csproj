@@ -5,6 +5,8 @@
     <DefineConstants Condition="'$(TestEra)' == ''">RW_LUDEON_TK;RW_BIOTECH</DefineConstants>
     <DefineConstants Condition="'$(TestEra)' == 'Legacy'">RW_UNPOOLED_TOIL;RW_1_0</DefineConstants>
     <DefineConstants Condition="'$(TestEra)' == 'BiotechLegacy'">RW_UNPOOLED_TOIL;RW_BIOTECH</DefineConstants>
+    <IntermediateOutputPath Condition="'$(TestEra)' != ''">obj/$(Configuration)/$(TestEra)/</IntermediateOutputPath>
+    <OutputPath Condition="'$(TestEra)' != ''">bin/$(Configuration)/$(TestEra)/</OutputPath>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Source/Continuation/FrameContinuation.cs" Link="FrameContinuation.cs" />

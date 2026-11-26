@@ -100,6 +100,7 @@ var nearbyDeclines = new (string Name, Action<Pawn, Frame> Arrange, bool Reaches
     ("burning", (p, f) => f.Burning = true, false),
     ("unreservable", (p, f) => f.Reservable = false, false),
     ("out of bounds", (p, f) => p.Map.OutOfBounds.Add(f.Position), false),
+    ("past eight cells", (p, f) => { f.HasJob = false; AddFrame(p, 9); }, true),
     ("non-root cell", (p, f) => f.Position = new IntVec3(3), false),
     ("unreachable", (p, f) => f.Reachable = false, true),
     ("scanner rejects", (p, f) => f.HasJob = false, true),
@@ -160,6 +161,13 @@ Require(fallback.jobs.Starts == 1 && fallback.CurJob.targetA.Thing == nearest,
     "Use the nearest reachable eligible frame after the placed frame is rejected.");
 
 int handoffs = 2;
+var (atRadius, placedAtRadius) = CreatePlacement();
+placedAtRadius.HasJob = false;
+Frame edge = AddFrame(atRadius, 8);
+RunContinuation(atRadius);
+Require(atRadius.CurJob.targetA.Thing == edge, "Accept an eligible frame at the eight-cell boundary.");
+handoffs++;
+
 var (unavailableEmergencies, _) = CreatePlacement();
 EnableFirefighting(unavailableEmergencies).Allowed = false;
 EnableDoctoring(unavailableEmergencies);
@@ -216,7 +224,14 @@ handoffs++;
 
 FrameContinuation.LogContinuationCounts();
 Require(Log.LastMessage.EndsWith($"attempts={attempts} hits={handoffs}"), "Count attempts and successful starts.");
-Console.WriteLine($"Passed {attempts - handoffs} declines, {handoffs} handoffs, original and rebuilt toils, install idempotency and hit counts.");
+#if RW_1_0
+const string era = "1.0";
+#elif RW_UNPOOLED_TOIL
+const string era = "1.4";
+#else
+const string era = "1.5+";
+#endif
+Console.WriteLine($"Passed {attempts - handoffs} declines and {handoffs} handoffs ({era}), original and rebuilt toils, install idempotency and hit counts.");
 
 void RunContinuation(Pawn pawn)
 {

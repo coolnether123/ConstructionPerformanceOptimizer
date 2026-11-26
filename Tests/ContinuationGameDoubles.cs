@@ -80,8 +80,12 @@ namespace Verse
 
     internal static class GenRadial
     {
-        public static readonly IntVec3[] RadialPattern = { new(0), new(1), new(-1), new(2), new(-2) };
-        public static int NumCellsInRadius(float radius) => RadialPattern.Length;
+        public static readonly IntVec3[] RadialPattern = { new(0), new(1), new(-1), new(2), new(-2), new(8), new(9) };
+        public static int NumCellsInRadius(float radius)
+        {
+            int outside = Array.FindIndex(RadialPattern, cell => Math.Abs(cell.X) > radius);
+            return outside == -1 ? RadialPattern.Length : outside;
+        }
     }
 
     internal sealed class Map

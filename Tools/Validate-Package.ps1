@@ -2,7 +2,9 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$PackageRoot,
 
-    [switch]$Distribution
+    [switch]$Distribution,
+
+    [switch]$RimWorld17CompatibilityCopy
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,6 +51,10 @@ $allowedVersions = @(
     @($cascadeManifest.supportVersions | ForEach-Object { [string]$_ }) +
     [string]$cascadeManifest.sourceVersion |
         Sort-Object { [version]$_ })
+if ($RimWorld17CompatibilityCopy)
+{
+    $allowedVersions += '1.7'
+}
 $multiplayerVersions = @('1.5', '1.6')
 $supportedVersions = @($metadata.supportedVersions.li | ForEach-Object {
     [string]$_
@@ -78,7 +84,16 @@ foreach ($supportedVersion in $supportedVersions)
     Assert-Condition ($assemblyVersion.ToString(3) -eq [string]$metadata.modVersion) "RimWorld $supportedVersion assembly version must match About.xml modVersion."
 
     $multiplayerApiPath = Join-Path $PackageRoot "$supportedVersion\Assemblies\0MultiplayerAPI.dll"
-    if ($multiplayerVersions -contains $supportedVersion)
+    if ($supportedVersion -eq '1.7' -and $RimWorld17CompatibilityCopy)
+    {
+        foreach ($name in 'Construction Performance Optimizer.dll', '0MultiplayerAPI.dll')
+        {
+            $source = Get-RequiredPath "1.6\Assemblies\$name"
+            $copy = Get-RequiredPath "1.7\Assemblies\$name"
+            Assert-Condition ((Get-FileHash -LiteralPath $source).Hash -eq (Get-FileHash -LiteralPath $copy).Hash) "RimWorld 1.7 compatibility payload differs from 1.6: $name"
+        }
+    }
+    elseif ($multiplayerVersions -contains $supportedVersion)
     {
         Assert-Condition (Test-Path -LiteralPath $multiplayerApiPath) "RimWorld $supportedVersion must include the Multiplayer API bridge."
     }

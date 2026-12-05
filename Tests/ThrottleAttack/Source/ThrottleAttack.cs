@@ -52,6 +52,12 @@ public static class ThrottleAttack
                 if (Now - started > 5000) throw new Exception("Build toil expired");
             }
             if (p.CurJob != job || !GenConstruct.CanConstruct(f,p)) throw new Exception("No valid working frame");
+            if (spec[1] == "precomplete" || spec[1] == "validComplete")
+            {
+                while ((Now + 1 + p.HashOffset()) % Math.Clamp(p.UpdateRateTicks, 1, 15) != 0)
+                    Tick();
+                if (p.CurJob != job) throw new Exception("Lost job aligning the final work interval");
+            }
             File.WriteAllText(FileAt("prepared.txt"), $"{Now} {p.thingIDNumber} {f.thingIDNumber}");
         }
         finally { Rand.PopState(); }
@@ -64,6 +70,7 @@ public static class ThrottleAttack
         var p = Builder;
         var map = p.Map;
         var job = p.CurJob;
+        int jobId = job.loadID;
         var f = (Frame)job.targetA.Thing;
         var start = Now;
         if (File.ReadAllText(FileAt("prepared.txt")) != $"{Now} {p.thingIDNumber} {f.thingIDNumber}")
@@ -92,7 +99,7 @@ public static class ThrottleAttack
         };
         int Held() => f.resourceContainer.Sum(t => t.stackCount);
         int Loose() => map.listerThings.ThingsOfDef(ThingDefOf.WoodLog).Sum(t => t.stackCount);
-        if (action == "precomplete") f.workDone = f.WorkToBuild - 0.001f;
+        if (action == "precomplete" || action == "validComplete") f.workDone = f.WorkToBuild - 0.001f;
         map.snowGrid.SetDepth(cell, 0.5f);
         map.sandGrid?.SetDepth(cell, 0.5f);
         Rand.PushState(seed);
@@ -119,14 +126,13 @@ public static class ThrottleAttack
                     other.Position = cell;
                     other.Notify_Teleported();
                     break;
-                case "validBotch": case "control": case "reload": break;
+                case "validComplete": case "validBotch": case "control": case "reload": break;
                 default: throw new Exception("Unknown mutation " + action);
             }
             int held = Held(), loose = Loose();
             float work = f.workDone, xp = p.skills.GetSkill(SkillDefOf.Construction).xpSinceMidnight;
             float snow = map.snowGrid.GetDepth(cell), sand = map.sandGrid?.GetDepth(cell) ?? 0;
             bool valid = f.Spawned && GenConstruct.CanConstruct(f,p);
-            int jobId = job.loadID;
             while (p.CurJob?.loadID == jobId && Now - start < 15) Tick();
             bool ended = p.CurJob?.loadID != jobId;
             bool completed = f.def.entityDefToBuild is TerrainDef terrain ? cell.GetTerrain(map) == terrain
@@ -135,6 +141,7 @@ public static class ThrottleAttack
                 drawSeed, frameId = f.thingIDNumber, workBefore = work, held, valid, rolls,
                 workAdded = f.workDone - work, xpGained = p.skills.GetSkill(SkillDefOf.Construction).xpSinceMidnight - xp,
                 botched = cell.GetThingList(map).Any(t => t.def == f.def.entityDefToBuild.blueprintDef),
+                heldAfter = Held(), looseBefore = loose, looseAfter = Loose(),
                 materialLostOrConsumed = held + loose - Held() - Loose(), completed, ended,
                 ticksObserved = Now - start, snowCleared = snow - map.snowGrid.GetDepth(cell),
                 sandCleared = sand - (map.sandGrid?.GetDepth(cell) ?? 0) };

@@ -8,7 +8,7 @@ param(
     [switch]$CensusOnly,
     [switch]$ContinuationOnly,
     [string[]]$Frames = @('Wall','Door','terrain'),
-    [string[]]$Actions = @('fire','precomplete','control','forbid','cancel','remove','draft','allowed','home','priority','pawn','reload'),
+    [string[]]$Actions = @('fire','precomplete','validComplete','control','forbid','cancel','remove','draft','allowed','home','priority','pawn','reload'),
     [int[]]$Seeds = @(1)
 )
 $ErrorActionPreference = 'Stop'
@@ -25,11 +25,13 @@ function Send($command,$name) {
     $response.Responses[0].Output
 }
 function Load-Paused($save,$name) {
-    $null = Send "dev-run load-save $save --pause-after-load" "$name-load"
+    $queued = Send "dev-run load-save $save --pause-after-load" "$name-load"
+    $generation = [regex]::Match($queued, '(?m)^loadSave.generation=(\d+)')
+    if (!$generation.Success) { throw "Missing load generation for $save" }
     do {
         $state = Send 'dev-run load-state' "$name-state"
         if ($state -match 'loadState.status=(error|failed)') { throw $state }
-    } until ($state -match 'loadState.mapReady=True' -and $state -match "loadState.lastSaveName=$save\s" -and $state -match 'timeSpeed=Paused')
+    } until ($state -match 'loadPending=False' -and $state -match '(?m)^loadState.completedGeneration=(\d+)' -and [int]$Matches[1] -gt [int]$generation.Groups[1].Value -and $state -match 'loadState.mapReady=True' -and $state -match "loadState.lastSaveName=$save\s" -and $state -match 'timeSpeed=Paused')
 }
 $runtime = @('-Version','1.7','-RuntimeId','waylith-preserved-runtime')
 $doctor = Invoke-Lane (@('doctor') + $runtime) 'doctor'
@@ -83,14 +85,24 @@ try {
                 $name = "$frame-$action-$seed"
                 Load-Paused ([IO.Path]::GetFileNameWithoutExtension($SaveCopy)) $name
                 @($frame,$action,$seed) | Set-Content (Join-Path $profile trial.txt)
-                $null = Send 'debug-action PrepareConstructionTrial' "$name-prepare"
+                $prepared = Send 'debug-action PrepareConstructionTrial' "$name-prepare"
+                if ($prepared -notmatch 'debugActionInvoked=true') { throw $prepared }
                 if ($action -eq 'reload') {
                     $null = Send "dev-run save-game TrialMidJob" "$name-save"
                     Load-Paused 'TrialMidJob' "$name-reload"
+                    $state = Send 'dev-run load-state' "$name-reload-tick"
+                    $record = Join-Path $profile prepared.txt
+                    $fields = (Get-Content $record -Raw).Trim().Split(' ')
+                    $match = [regex]::Match($state, '(?m)^loadState.tickCount=(\d+)')
+                    if (!$match.Success -or [int]$match.Groups[1].Value -notin @([int]$fields[0], (1+[int]$fields[0]))) { throw 'Unexpected save load tick' }
+                    Copy-Item $record (Join-Path $OutputRoot "$name-before-save.txt")
+                    $fields[0] = $match.Groups[1].Value
+                    [IO.File]::WriteAllText($record, ($fields -join ' '))
                 }
                 $result = Join-Path $profile result.json
                 if (Test-Path $result) { Remove-Item -LiteralPath $result }
-                $null = Send 'debug-action MeasureConstructionTrial' "$name-measure"
+                $measured = Send 'debug-action MeasureConstructionTrial' "$name-measure"
+                if ($measured -notmatch 'debugActionInvoked=true') { throw $measured }
                 Copy-Item -LiteralPath $result -Destination (Join-Path $OutputRoot "$name-result.json")
             }
         }

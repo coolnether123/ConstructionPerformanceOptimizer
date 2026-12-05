@@ -1,0 +1,15 @@
+{
+  "SchemaVersion": 1,
+  "DefaultVersion": "1.6",
+  "VersionManifestPath": "A:\\Dev\\Worktrees\\rimworld-runtime-5026\\manifests\\rimworld-versions.json",
+  "LaneRoot": "A:\\Dev\\Artifacts\\cpo-1.7-benefit-20261205\\study-lanes",
+  "ProfileRoot": "H:\\Dev\\RimWorld\\Infrastructure\\AgenticHarness\\RimWorld-Agent\\Profiles",
+  "ModCatalogPath": "H:\\Dev\\RimWorld\\Infrastructure\\AgenticHarness\\RimWorld-Agent\\Profiles\\mods.json",
+  "DevelopmentModeEnabled": true,
+  "StartupTimeoutSeconds": 600,
+  "CommandTimeoutSeconds": 60,
+  "ShutdownTimeoutSeconds": 60,
+  "IdleCleanupEnabled": true,
+  "IdleTimeoutMinutes": 30,
+  "IdleReaperIntervalSeconds": 15
+}

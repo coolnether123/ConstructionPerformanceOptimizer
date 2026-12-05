@@ -1,0 +1,26 @@
+[
+  {
+    "Path": "A:\\Dev\\Artifacts\\cpo-17-20261124\\r6-live\\rwa-r6\\cases\\Cpo_1_7_construction_disabled.rws",
+    "Hash": "D99EA7619770A4D0ACDCC0823D44C9D212A473A7D1E42B13677CDB43C07DCE77"
+  },
+  {
+    "Path": "A:\\Dev\\Artifacts\\cpo-17-20261124\\r6-live\\rwa-r6\\cases\\Cpo_1_7_eligible.rws",
+    "Hash": "EB29C78B3535C193FE4AC175F0D603E4DE0E362AC95297B189F40156C16245AF"
+  },
+  {
+    "Path": "A:\\Dev\\Artifacts\\cpo-17-20261124\\r6-live\\rwa-r6\\cases\\Cpo_1_7_forced.rws",
+    "Hash": "2B50E587375D943DB6D6C18450853C3522E9D2EB93785A38E13C825074A89255"
+  },
+  {
+    "Path": "A:\\Dev\\Artifacts\\cpo-17-20261124\\r6-live\\rwa-r6\\cases\\Cpo_1_7_low_food.rws",
+    "Hash": "D79A3814AFC7E3EDCEE57394F3752D59EFC470C3E1C068964107C7285E6014FB"
+  },
+  {
+    "Path": "A:\\Dev\\Artifacts\\cpo-17-20261124\\r6-live\\rwa-r6\\cases\\Cpo_1_7_low_rest.rws",
+    "Hash": "596C450FCB5EFF1DC1EB7F40A45707E1AEBF035946F9AD6C0814D373F9023A50"
+  },
+  {
+    "Path": "A:\\Dev\\Artifacts\\cpo-17-20261124\\r6-live\\rwa-r6\\cases\\Cpo_1_7_schedule.rws",
+    "Hash": "551E276107BB3805C0960AA7039E9B8C0CA360F04D9252E5C437CDE3F79BDB3B"
+  }
+]

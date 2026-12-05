@@ -1,0 +1,67 @@
+[
+  {
+    "Method": "System.Collections.Generic.IEnumerable`1<Verse.AI.Toil> RimWorld.JobDriver_PlaceNoCostFrame::MakeNewToils()",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Boolean RimWorld.JobDriver_PlaceNoCostFrame/<MakeNewToils>d__1::MoveNext()",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Collections.Generic.IEnumerable`1<Verse.AI.Toil> RimWorld.JobDriver_ConstructFinishFrame::MakeNewToils()",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Void RimWorld.JobDriver_ConstructFinishFrame/<>c__DisplayClass8_0::<MakeNewToils>b__1(System.Int32)",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Boolean RimWorld.JobDriver_ConstructFinishFrame/<>c__DisplayClass8_0::<MakeNewToils>b__3()",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Boolean RimWorld.JobDriver_ConstructFinishFrame/<MakeNewToils>d__8::MoveNext()",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "Verse.AI.ThinkResult RimWorld.JobGiver_Work::TryIssueJobPackage(Verse.Pawn,Verse.AI.JobIssueParams)",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Boolean RimWorld.JobGiver_Work::PawnCanUseWorkGiver(Verse.Pawn,RimWorld.WorkGiver)",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Boolean RimWorld.GenConstruct::CanConstruct(Verse.Thing,Verse.Pawn,Verse.WorkTypeDef,System.Boolean,Verse.JobDef)",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Boolean RimWorld.GenConstruct::CanConstruct(Verse.Thing,Verse.Pawn,System.Boolean,System.Boolean,Verse.JobDef)",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "Verse.AI.Job RimWorld.WorkGiver_ConstructFinishFrames::JobOnThing(Verse.Pawn,Verse.Thing,System.Boolean)",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "Verse.AI.Toil RimWorld.Toils_Construct::MakeSolidThingFromBlueprintIfNecessary(Verse.AI.TargetIndex,Verse.AI.TargetIndex)",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  },
+  {
+    "Method": "System.Void RimWorld.Toils_Construct/<>c__DisplayClass0_0::<MakeSolidThingFromBlueprintIfNecessary>b__0()",
+    "MatchingSignature": true,
+    "MatchingIL": true
+  }
+]

@@ -1,0 +1,86 @@
+[
+  {
+    "scenario": "large",
+    "batch": "benefit",
+    "pairs": 8,
+    "expectedMinutes": "68\u201380",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario large -Batch benefit -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-large-benefit\" -MeasuredTicksPerArm 3000"
+  },
+  {
+    "scenario": "large",
+    "batch": "aa-vanilla",
+    "pairs": 4,
+    "expectedMinutes": "34\u201340",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario large -Batch aa-vanilla -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-large-aa-vanilla\" -MeasuredTicksPerArm 3000"
+  },
+  {
+    "scenario": "large",
+    "batch": "aa-cpo",
+    "pairs": 4,
+    "expectedMinutes": "34\u201340",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario large -Batch aa-cpo -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-large-aa-cpo\" -MeasuredTicksPerArm 3000"
+  },
+  {
+    "scenario": "large",
+    "batch": "ipc-vanilla",
+    "pairs": 4,
+    "expectedMinutes": "34\u201340",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario large -Batch ipc-vanilla -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-large-ipc-vanilla\" -MeasuredTicksPerArm 3000"
+  },
+  {
+    "scenario": "large",
+    "batch": "ipc-cpo",
+    "pairs": 4,
+    "expectedMinutes": "34\u201340",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario large -Batch ipc-cpo -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-large-ipc-cpo\" -MeasuredTicksPerArm 3000"
+  },
+  {
+    "scenario": "large",
+    "batch": "sampler-vanilla",
+    "pairs": 4,
+    "expectedMinutes": "34\u201340",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario large -Batch sampler-vanilla -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-large-sampler-vanilla\" -MeasuredTicksPerArm 18000"
+  },
+  {
+    "scenario": "large",
+    "batch": "sampler-cpo",
+    "pairs": 4,
+    "expectedMinutes": "34\u201340",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario large -Batch sampler-cpo -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-large-sampler-cpo\" -MeasuredTicksPerArm 18000"
+  },
+  {
+    "scenario": "none",
+    "batch": "benefit",
+    "pairs": 4,
+    "expectedMinutes": "14\u201323",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario none -Batch benefit -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-none-benefit\" -MeasuredTicksPerArm 18000"
+  },
+  {
+    "scenario": "small",
+    "batch": "benefit",
+    "pairs": 4,
+    "expectedMinutes": "13\u201322",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario small -Batch benefit -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-small-benefit\" -MeasuredTicksPerArm 18000"
+  },
+  {
+    "scenario": "medium",
+    "batch": "benefit",
+    "pairs": 4,
+    "expectedMinutes": "12\u201321",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario medium -Batch benefit -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-medium-benefit\" -MeasuredTicksPerArm 18000"
+  },
+  {
+    "scenario": "mixed",
+    "batch": "benefit",
+    "pairs": 4,
+    "expectedMinutes": "13\u201322",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario mixed -Batch benefit -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-mixed-benefit\" -MeasuredTicksPerArm 18000"
+  },
+  {
+    "scenario": "one-builder",
+    "batch": "benefit",
+    "pairs": 4,
+    "expectedMinutes": "18\u201327",
+    "command": "pwsh -NoProfile -NonInteractive -File \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\Invoke-Study4976.ps1\" -Measure -Scenario one-builder -Batch benefit -OutputRoot \"A:/Dev/Artifacts/cpo-1.7-benefit-20261205\\timed4976-one-builder-benefit\" -MeasuredTicksPerArm 18000"
+  }
+]

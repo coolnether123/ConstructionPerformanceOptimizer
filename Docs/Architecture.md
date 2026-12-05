@@ -36,14 +36,17 @@ job selection.
 
 ## Frame validation
 
-The vanilla finish driver validates before work and controls all botch
-rolls, work, experience, material use and completion. The candidate only
-patches the placement driver.
+The 1.7 r7 candidate restores the 15-tick validation cadence for the vanilla
+FinishFrame fail predicate. Pawn IDs stagger checks across ticks. A separate
+guard calls vanilla validation immediately before completion. Between scheduled
+checks an invalid frame may still accrue work or XP or incur a botch roll.
+The two patches install as a pair. A foreign owner on the validation predicate
+at startup disables the pair. Earlier payloads retain vanilla validation.
 
 ## Compatibility and payloads
 
 Installation binds the eligibility delegate and registers the placement
-patch once. The build audits the patch target, target framework and
+patch once. On 1.7 it also installs the validation pair. The build audits the patch target, target framework and
 optimization for all eight builds. The package audit checks version routing,
 assembly versions and both optional Multiplayer API files. Runtime
 compatibility and throughput use their own isolated checks. Results for prior

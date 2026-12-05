@@ -3,7 +3,9 @@
 After placing a zero-cost terrain frame, this mod checks the pawn's queue,
 work settings, needs, schedule, emergencies and whether the frame can be
 worked safely. In those conditions, a pawn may finish the just-placed frame or another zero-cost terrain frame within eight cells instead of re-running the full ThinkTree.
-Frame validation, work progress and botches follow RimWorld's normal rules.
+The 1.7 r7 candidate runs the FinishFrame validation predicate every 15 ticks
+and checks eligibility again at completion. See the architecture notes for
+what can happen between checks.
 
 RimWorld 1.7 is a single-player candidate. The 1.5 and 1.6 builds retain their
 optional Multiplayer API files. This candidate has no settings or save data.
@@ -17,8 +19,8 @@ RimWorld's `Mods` folder. RimWorld selects the matching build automatically.
 
 Run a focused build with `Tools/Build.ps1 -Version 1.6`. Run
 `Tools/Build-AllVersions.ps1` to build and audit all eight versioned
-assemblies. The audit checks that each optimized build patches only the
-placement toil sequence. All eight payloads build from the same source.
+assemblies. The audit checks the placement patch on all versions and the validation pair
+on 1.7. All eight payloads build from the same source.
 
 After the matrix passes, run `Tools/Release.ps1 -OutputRoot <new-directory>`
 to validate the versioned payloads and stage the local ZIP, checksums and

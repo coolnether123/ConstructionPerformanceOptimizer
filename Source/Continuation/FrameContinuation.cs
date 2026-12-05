@@ -13,7 +13,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
 {
     internal static class FrameContinuation
     {
-        private const string Owner = "coolnether123.constructionperformanceoptimizer";
+        internal const string Owner = "coolnether123.constructionperformanceoptimizer";
         private const float NearbyRadius = 8f;
         private static readonly JobGiver_Work EmergencyWork = new JobGiver_Work { emergency = true };
         private static readonly JobGiver_SatisfyChemicalNeed ChemicalNeed = new JobGiver_SatisfyChemicalNeed();

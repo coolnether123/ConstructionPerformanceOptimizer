@@ -12,6 +12,7 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Authors>Coolnether123</Authors>
     <Description>Guarded frame continuation with vanilla construction validation for RimWorld.</Description>
+    <Description Condition="'$(RimWorldVersion)' == '1.7'">Guarded frame continuation and paced construction validation for RimWorld.</Description>
     <Copyright>Copyright © 2026 Coolnether123</Copyright>
     <Deterministic>true</Deterministic>
     <DisableImplicitConfigurationDefines>true</DisableImplicitConfigurationDefines>
@@ -74,6 +75,14 @@
     <Reference Include="Brutal.Core.Maths" HintPath="$(RimWorld17ManagedDir)\Brutal.Core.Maths.dll" Private="false" />
     <Reference Include="Brutal.Core.Numerics" HintPath="$(RimWorld17ManagedDir)\Brutal.Core.Numerics.dll" Private="false" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(RimWorldVersion)' != '1.7'">
+    <Compile Remove="Bootstrap/PatchInstaller.cs;Compatibility/**/*.cs;Infrastructure/**/*.cs;Patches/**/*.cs;Scheduling/**/*.cs" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(RimWorldVersion)' == '1.7'">
+    <DefineConstants>$(DefineConstants);RW_VALIDATION_THROTTLE</DefineConstants>
+  </PropertyGroup>
 
   <Target Name="RejectUnsupportedRimWorldVersion" BeforeTargets="PrepareForBuild"
       Condition="'$(RimWorldRefVersion)' == '' And '$(RimWorldVersion)' != '1.7'">

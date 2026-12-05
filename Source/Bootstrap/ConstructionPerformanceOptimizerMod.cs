@@ -8,6 +8,9 @@ namespace ConstructionPerformanceOptimizer.Bootstrap
         static ConstructionPerformanceOptimizerStartup()
         {
             LongEventHandler.ExecuteWhenFinished(Continuation.FrameContinuation.Install);
+#if RW_VALIDATION_THROTTLE
+            LongEventHandler.ExecuteWhenFinished(PatchInstaller.Install);
+#endif
         }
     }
 }

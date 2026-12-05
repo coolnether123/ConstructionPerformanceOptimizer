@@ -3,6 +3,10 @@
 All notable changes to Construction Performance Optimizer are documented here.
 The project follows Semantic Versioning.
 
+## r7 test candidate
+
+- Restore the 15-tick FinishFrame validation cadence and completion guard for RimWorld 1.7.
+
 ## 1.1.0 candidate
 
 - Added guarded continuation after zero-cost terrain placement. Queued and forced orders, disabled work givers, unsafe frames, urgent needs, schedule changes and emergencies defer to RimWorld's job selection.

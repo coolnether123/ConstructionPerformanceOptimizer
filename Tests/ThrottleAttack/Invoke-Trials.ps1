@@ -1,0 +1,101 @@
+param(
+    [Parameter(Mandatory)][string]$OutputRoot,
+    [Parameter(Mandatory)][string]$HostConfig,
+    [Parameter(Mandatory)][string]$SoilMod,
+    [Parameter(Mandatory)][string]$SaveCopy,
+    [Parameter(Mandatory)][string]$TimingFlag,
+    [string]$Candidate,
+    [switch]$CensusOnly,
+    [switch]$ContinuationOnly,
+    [string[]]$Frames = @('Wall','Door','terrain'),
+    [string[]]$Actions = @('fire','precomplete','control','forbid','cancel','remove','draft','allowed','home','priority','pawn','reload'),
+    [int[]]$Seeds = @(1)
+)
+$ErrorActionPreference = 'Stop'
+$rwa = 'H:\Dev\RimWorld\Infrastructure\AgenticHarness\RimWorld-Agent\Tools\rwa.cmd'
+New-Item -ItemType Directory -Path $OutputRoot -ErrorAction Stop | Out-Null
+function Invoke-Lane($arguments,$name) {
+    $receipt = Join-Path $OutputRoot "$name.json"
+    & $rwa @arguments -HostConfigPath $HostConfig > $receipt 2> "$receipt.stderr"
+    if ($LASTEXITCODE) { throw "RWA failed. See $receipt" }
+    Get-Content -Raw $receipt | ConvertFrom-Json
+}
+function Send($command,$name) {
+    $response = Invoke-Lane @('command','-Session',$lane.SessionId,'-Command',$command) $name
+    $response.Responses[0].Output
+}
+function Load-Paused($save,$name) {
+    $null = Send "dev-run load-save $save --pause-after-load" "$name-load"
+    do {
+        $state = Send 'dev-run load-state' "$name-state"
+        if ($state -match 'loadState.status=(error|failed)') { throw $state }
+    } until ($state -match 'loadState.mapReady=True' -and $state -match "loadState.lastSaveName=$save\s" -and $state -match 'timeSpeed=Paused')
+}
+$runtime = @('-Version','1.7','-RuntimeId','waylith-preserved-runtime')
+$doctor = Invoke-Lane (@('doctor') + $runtime) 'doctor'
+if (!$doctor.Ready -or $doctor.ResourceLeases -or $doctor.SelectedRuntime.BuildNumber -ne '1.7.4976 rev1043') {
+    throw "RWA admission unavailable. See $OutputRoot/doctor.json"
+}
+$mods = Join-Path $OutputRoot 'mods.txt'
+@($SoilMod,$Candidate) | Where-Object { $_ } | Set-Content $mods
+if (Test-Path -LiteralPath $TimingFlag) { throw 'Timing window active' }
+$lane = Invoke-Lane (@('start') + $runtime + @('-Purpose','ValidationTrials','-Mode','Benchmark','-ModPath',$PSScriptRoot,
+    '-AdditionalModPathsFile',$mods,'-SeedSavePaths',$SaveCopy,'-StartupTimeoutSeconds','600')) 'start'
+try {
+    $manifest = Get-Content -Raw $lane.Session | ConvertFrom-Json
+    $profile = $manifest.ProfileRoot
+    $active = Send 'active-mods' 'active-mods'
+    if (($active -match 'coolnether123.constructionperformanceoptimizer') -ne [bool]$Candidate) { throw 'Wrong candidate arm' }
+    if ($Candidate) {
+        $patches = Send 'harmony-patches coolnether123.constructionperformanceoptimizer' 'patches'
+        if (!$ContinuationOnly -and ($patches -notmatch "FinishFrameValidationThrottlePatch" -or $patches -notmatch "FinishFrameCompletionGuardPatch")) { throw 'Missing finish frame patches' }
+    }
+    if ($CensusOnly) {
+        Load-Paused ([IO.Path]::GetFileNameWithoutExtension($SaveCopy)) 'large'
+        foreach ($boundary in 'before','after') {
+            if ($boundary -eq 'after') {
+                foreach ($part in 1..3) {
+                    $null = Send 'dev-run measure-ticks 6000' "advance-$part"
+                }
+            }
+            $null = Send 'debug-action CountConstructionCells' "count-$boundary"
+            Copy-Item (Join-Path $profile census.json) (Join-Path $OutputRoot "cells-$boundary.json")
+        }
+        $before = Get-Content (Join-Path $OutputRoot cells-before.json) -Raw | ConvertFrom-Json
+        $after = Get-Content (Join-Path $OutputRoot cells-after.json) -Raw | ConvertFrom-Json
+        if ($after.tick - $before.tick -ne 18000 -or $before.map -ne $after.map) { throw 'Wrong census interval' }
+        $remaining = [Collections.Generic.HashSet[int]]::new([int[]]$after.blueprints)
+        $framesLeft = [Collections.Generic.HashSet[int]]::new([int[]]$after.frames)
+        $finished = [Collections.Generic.HashSet[int]]::new([int[]]$after.finished)
+        $oldTiles = [Collections.Generic.HashSet[int]]::new([int[]]$before.finished)
+        $removed = @($before.blueprints | Where-Object { !$remaining.Contains($_) })
+        $converted = @($removed | Where-Object { $finished.Contains($_) -and !$oldTiles.Contains($_) })
+        $pending = @($removed | Where-Object { $framesLeft.Contains($_) })
+        $unaccounted = @($removed | Where-Object { !$framesLeft.Contains($_) -and (!$finished.Contains($_) -or $oldTiles.Contains($_)) })
+        [ordered]@{ start=$before.tick; end=$after.tick; initial=$before.blueprints.Count; removed=$removed.Count;
+            finished=$converted.Count; framesLeft=$pending.Count; unaccountedCells=$unaccounted } |
+            ConvertTo-Json | Set-Content (Join-Path $OutputRoot census-summary.json)
+        return
+    }
+    foreach ($frame in $Frames) {
+        foreach ($action in $Actions) {
+            foreach ($seed in $Seeds) {
+                $name = "$frame-$action-$seed"
+                Load-Paused ([IO.Path]::GetFileNameWithoutExtension($SaveCopy)) $name
+                @($frame,$action,$seed) | Set-Content (Join-Path $profile trial.txt)
+                $null = Send 'debug-action PrepareConstructionTrial' "$name-prepare"
+                if ($action -eq 'reload') {
+                    $null = Send "dev-run save-game TrialMidJob" "$name-save"
+                    Load-Paused 'TrialMidJob' "$name-reload"
+                }
+                $result = Join-Path $profile result.json
+                if (Test-Path $result) { Remove-Item -LiteralPath $result }
+                $null = Send 'debug-action MeasureConstructionTrial' "$name-measure"
+                Copy-Item -LiteralPath $result -Destination (Join-Path $OutputRoot "$name-result.json")
+            }
+        }
+    }
+} finally {
+    $stop = Invoke-Lane @('stop','-Session',$lane.SessionId) 'stop'
+    if ($stop.Status -ne 'released' -or $stop.ForcedTermination -or $stop.ExitCode -ne 0) { throw 'Abnormal RWA stop' }
+}

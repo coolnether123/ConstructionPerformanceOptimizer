@@ -1,0 +1,7 @@
+<ModMetaData>
+  <name>Construction validation test fixture</name>
+  <author>CPO contributors</author>
+  <packageId>cpo.tests.validation</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Isolated construction validation trials.</description>
+</ModMetaData>

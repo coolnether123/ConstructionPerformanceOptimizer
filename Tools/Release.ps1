@@ -17,7 +17,7 @@ $versions = @($manifest.supportVersions + $manifest.sourceVersion + $manifest.ca
 
 $packageName = 'ConstructionPerformanceOptimizer'
 $packageRoot = Join-Path $OutputRoot $packageName
-$archiveName = 'ConstructionPerformanceOptimizer-1.1.0-r7.zip'
+$archiveName = 'ConstructionPerformanceOptimizer-1.1.0-r8.zip'
 $archivePath = Join-Path $OutputRoot $archiveName
 $files = @('About/About.xml', 'About/Preview.png', 'About/PublishedFileId.txt', 'LICENSE', 'LoadFolders.xml')
 $textFiles = @('About/About.xml', 'About/PublishedFileId.txt', 'LICENSE', 'LoadFolders.xml')

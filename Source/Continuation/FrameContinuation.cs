@@ -311,7 +311,7 @@ namespace ConstructionPerformanceOptimizer.Continuation
             return null;
         }
 
-        private static bool IsZeroCostTerrain(Frame frame)
+        internal static bool IsZeroCostTerrain(Frame frame)
         {
             if (!(frame.def.entityDefToBuild is TerrainDef terrain))
             {

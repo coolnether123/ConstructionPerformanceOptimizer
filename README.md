@@ -3,9 +3,9 @@
 After placing a zero-cost terrain frame, this mod checks the pawn's queue,
 work settings, needs, schedule, emergencies and whether the frame can be
 worked safely. In those conditions, a pawn may finish the just-placed frame or another zero-cost terrain frame within eight cells instead of re-running the full ThinkTree.
-The 1.7 r7 candidate runs the FinishFrame validation predicate every 15 ticks
-and checks eligibility again at completion. See the architecture notes for
-what can happen between checks.
+The 1.7 r8 candidate checks active, non-burning zero-cost terrain frames every
+15 ticks and again at completion. Material-backed frames and burning frames
+keep the original validation frequency.
 
 RimWorld 1.7 is a single-player candidate. The 1.5 and 1.6 builds retain their
 optional Multiplayer API files. This candidate has no settings or save data.

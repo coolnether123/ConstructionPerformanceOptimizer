@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+using ConstructionPerformanceOptimizer.Continuation;
 using ConstructionPerformanceOptimizer.Infrastructure;
 using ConstructionPerformanceOptimizer.Infrastructure.Transpilers;
 using ConstructionPerformanceOptimizer.Scheduling;
@@ -12,9 +13,8 @@ using Verse.AI;
 namespace ConstructionPerformanceOptimizer.Patches
 {
     /// <summary>
-    /// Throttles the repeated CanConstruct fail condition inside vanilla FinishFrame jobs when
-    /// compatibility inspection found a clean patch graph. Other failure checks, construction
-    /// work, effects, skill gain, and completion stay vanilla.
+    /// Throttles the CanConstruct fail predicate for non-burning zero-cost terrain.
+    /// Startup compatibility checks must accept the predicate and its completion guard.
     /// </summary>
     [HarmonyPatch]
     internal static class FinishFrameValidationThrottlePatch
@@ -45,7 +45,9 @@ namespace ConstructionPerformanceOptimizer.Patches
         private static bool ShouldRunVanillaValidation(Toil build)
         {
             Pawn pawn = build?.actor;
-            if (pawn == null)
+            var frame = pawn?.CurJob?.targetA.Thing as Frame;
+            if (frame == null || frame.resourceContainer.Count != 0 || frame.IsBurning() ||
+                !FrameContinuation.IsZeroCostTerrain(frame))
             {
                 return true;
             }

@@ -36,8 +36,9 @@ job selection.
 
 ## Frame validation
 
-The 1.7 r7 candidate restores the 15-tick validation cadence for the vanilla
-FinishFrame fail predicate. Pawn IDs stagger checks across ticks. A separate
+The 1.7 r8 candidate uses a 15-tick cadence for the FinishFrame fail predicate
+only for non-burning zero-cost terrain frames. Material-backed frames and
+burning frames validate on every tick. Pawn IDs stagger the scheduled checks. A separate
 guard calls vanilla validation immediately before completion. Between scheduled
 checks an invalid frame may still accrue work or XP or incur a botch roll.
 The two patches install as a pair. A foreign owner on the validation predicate

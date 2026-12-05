@@ -7,6 +7,8 @@ param(
     [string]$Candidate,
     [switch]$CensusOnly,
     [switch]$ContinuationOnly,
+    [string]$CensusSaveCopy,
+    [int]$OrdinaryFireSeeds = 1,
     [string[]]$Frames = @('Wall','Door','terrain'),
     [string[]]$Actions = @('fire','precomplete','validComplete','control','forbid','cancel','remove','draft','allowed','home','priority','pawn','reload'),
     [int[]]$Seeds = @(1)
@@ -34,10 +36,6 @@ function Load-Paused($save,$name) {
     } until ($state -match 'loadPending=False' -and $state -match '(?m)^loadState.completedGeneration=(\d+)' -and [int]$Matches[1] -gt [int]$generation.Groups[1].Value -and $state -match 'loadState.mapReady=True' -and $state -match "loadState.lastSaveName=$save\s" -and $state -match 'timeSpeed=Paused')
 }
 $runtime = @('-Version','1.7','-RuntimeId','waylith-preserved-runtime')
-$doctor = Invoke-Lane (@('doctor') + $runtime) 'doctor'
-if (!$doctor.Ready -or $doctor.ResourceLeases -or $doctor.SelectedRuntime.BuildNumber -ne '1.7.4976 rev1043') {
-    throw "RWA admission unavailable. See $OutputRoot/doctor.json"
-}
 $mods = Join-Path $OutputRoot 'mods.txt'
 @($SoilMod,$Candidate) | Where-Object { $_ } | Set-Content $mods
 if (Test-Path -LiteralPath $TimingFlag) { throw 'Timing window active' }
@@ -45,6 +43,7 @@ $lane = Invoke-Lane (@('start') + $runtime + @('-Purpose','ValidationTrials','-M
     '-AdditionalModPathsFile',$mods,'-SeedSavePaths',$SaveCopy,'-StartupTimeoutSeconds','600')) 'start'
 try {
     $manifest = Get-Content -Raw $lane.Session | ConvertFrom-Json
+    if ($manifest.BuildNumber -ne '1.7.4976 rev1043' -or $manifest.Mode -ne 'Benchmark') { throw 'Unexpected admitted runtime' }
     $profile = $manifest.ProfileRoot
     $active = Send 'active-mods' 'active-mods'
     if (($active -match 'coolnether123.constructionperformanceoptimizer') -ne [bool]$Candidate) { throw 'Wrong candidate arm' }
@@ -52,8 +51,13 @@ try {
         $patches = Send 'harmony-patches coolnether123.constructionperformanceoptimizer' 'patches'
         if (!$ContinuationOnly -and ($patches -notmatch "FinishFrameValidationThrottlePatch" -or $patches -notmatch "FinishFrameCompletionGuardPatch")) { throw 'Missing finish frame patches' }
     }
-    if ($CensusOnly) {
-        Load-Paused ([IO.Path]::GetFileNameWithoutExtension($SaveCopy)) 'large'
+    if ($CensusOnly -or $CensusSaveCopy) {
+        $censusSave = $SaveCopy
+        if ($CensusSaveCopy) {
+            $censusSave = $CensusSaveCopy
+            Copy-Item -LiteralPath $CensusSaveCopy -Destination (Join-Path $profile Saves) -ErrorAction Stop
+        }
+        Load-Paused ([IO.Path]::GetFileNameWithoutExtension($censusSave)) 'large'
         foreach ($boundary in 'before','after') {
             if ($boundary -eq 'after') {
                 foreach ($part in 1..3) {
@@ -77,11 +81,15 @@ try {
         [ordered]@{ start=$before.tick; end=$after.tick; initial=$before.blueprints.Count; removed=$removed.Count;
             finished=$converted.Count; framesLeft=$pending.Count; unaccountedCells=$unaccounted } |
             ConvertTo-Json | Set-Content (Join-Path $OutputRoot census-summary.json)
-        return
+        if ($CensusOnly) { return }
     }
     foreach ($frame in $Frames) {
         foreach ($action in $Actions) {
-            foreach ($seed in $Seeds) {
+            $actionSeeds = $Seeds
+            if ($action -eq 'fire' -and $frame -ne 'terrain' -and $OrdinaryFireSeeds -gt 1) {
+                $actionSeeds = @(($Seeds + (1..$OrdinaryFireSeeds)) | Sort-Object -Unique)
+            }
+            foreach ($seed in $actionSeeds) {
                 $name = "$frame-$action-$seed"
                 Load-Paused ([IO.Path]::GetFileNameWithoutExtension($SaveCopy)) $name
                 @($frame,$action,$seed) | Set-Content (Join-Path $profile trial.txt)
